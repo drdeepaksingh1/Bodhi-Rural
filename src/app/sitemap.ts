@@ -18,6 +18,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/bodhimart/business-enquiry', priority: 0.8, changeFrequency: 'monthly' as const },
     { path: '/bodhimart/help', priority: 0.5, changeFrequency: 'monthly' as const },
     { path: '/careers', priority: 0.5, changeFrequency: 'weekly' as const },
+    { path: '/privacy-policy', priority: 0.4, changeFrequency: 'yearly' as const },
+    { path: '/terms-and-conditions', priority: 0.4, changeFrequency: 'yearly' as const },
+    { path: '/disclaimer', priority: 0.4, changeFrequency: 'yearly' as const },
     { path: '/contact', priority: 0.6, changeFrequency: 'yearly' as const },
   ];
 

@@ -98,6 +98,16 @@ export default function SiteHeader() {
         width: '100%',
       }}
     >
+      {isBodhiMartPage && (
+        <div className="border-b border-white/20 px-4">
+          <div className="mx-auto max-w-[1320px]">
+            <Link href="/" className="inline-flex min-h-11 items-center gap-2 text-sm underline underline-offset-4">
+              <span aria-hidden="true">←</span>
+              <Copy en="Back to Bodhi Rural" hi="बोधी रूरल पर वापस जाएँ" />
+            </Link>
+          </div>
+        </div>
+      )}
       <div
         className="container"
         style={{

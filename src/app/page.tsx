@@ -276,8 +276,10 @@ export default function Home() {
               </div>
               <p>Purpose-built platforms help connect operations, products and people across the Bodhi Rural ecosystem.</p>
             </div>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <Link href="/bodhimart/business-enquiry?type=supplier" className="br-text-link"><Copy en="Become a Supplier" hi="आपूर्तिकर्ता बनें" /></Link>
-            <Link href="/skills-training" className="br-text-link">Skills &amp; Training <ArrowRight size={16} aria-hidden="true" /></Link>
+            <Link href="/skills-training" className="br-text-link"><Copy en="Skills & Training" hi="कौशल और प्रशिक्षण" /> <ArrowRight size={16} aria-hidden="true" /></Link>
+            </div>
             <div className="br-platform-grid">
               {platforms.map((platform) => (
                 <article className="br-platform" key={platform.number}>

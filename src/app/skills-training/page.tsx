@@ -59,7 +59,7 @@ export default async function SkillsTrainingPage() {
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#68806c]">Learning library</p>
             <h2 className="mt-2 text-2xl font-semibold sm:text-3xl"><Copy en="Video lessons & live sessions" hi="वीडियो पाठ और लाइव सत्र" /></h2>
           </div>
-          <p className="text-sm text-[#607265]">{resources.length} published resource{resources.length === 1 ? '' : 's'}</p>
+          {resources.length > 0 && <p className="text-sm text-[#607265]">{resources.length} <Copy en={resources.length === 1 ? "published resource" : "published resources"} hi="प्रकाशित संसाधन" /></p>}
         </div>
 
         {error ? (
@@ -96,8 +96,8 @@ export default async function SkillsTrainingPage() {
         ) : (
           <div className="mt-8 rounded-3xl border border-dashed border-[#c8d7c8] bg-white px-6 py-14 text-center">
             <GraduationCap aria-hidden="true" className="mx-auto text-[#578062]" size={38} />
-            <h3 className="mt-4 text-xl font-semibold"><Copy en="New learning resources are on the way" hi="जल्द ही नई प्रशिक्षण सामग्री उपलब्ध होगी।" /></h3>
-            <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-[#607265]">Video lessons and live training links will appear here after our team publishes them.</p>
+            <h3 className="mt-4 text-xl font-semibold"><Copy en="Training resources are being prepared" hi="जल्द ही नई प्रशिक्षण सामग्री उपलब्ध होगी।" /></h3>
+            <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-[#607265]">We’ll publish confirmed sessions and practical learning resources here. Contact us to enquire about training for your group.</p>
             <a href="mailto:ceo@brlps.co.in?subject=Skills%20and%20training%20enquiry" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-[#1c643f] px-5 py-2 text-sm font-bold text-white hover:bg-[#154b30]">Ask about training</a>
           </div>
         )}
