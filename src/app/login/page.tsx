@@ -198,7 +198,7 @@ function LoginForm() {
           </p>
         )}
 
-        {isBuyerLogin && <a href="/bodhimart/products" className="mb-4 block text-sm font-semibold text-green-800 underline"><Copy en="Continue shopping" hi="खरीदारी जारी रखें" /></a>}
+        {isBuyerLogin && <Link href="/bodhimart/products" className="mb-4 block text-sm font-semibold text-green-800 underline"><Copy en="Continue shopping" hi="खरीदारी जारी रखें" /></Link>}
 
         <form
           onSubmit={
