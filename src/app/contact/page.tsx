@@ -87,7 +87,7 @@ export default function Page() {
               <div className="br-contact-methods">
                 <div className="br-contact-method">
                   <small>Email</small>
-                  <a href="mailto:bodhirural@gmail.com,ceo@brlps.co.in">bodhirural@gmail.com · ceo@brlps.co.in</a>
+                  <a href="mailto:ceo@brlps.co.in">ceo@brlps.co.in</a>
                 </div>
                 <div className="br-contact-method">
                   <small>Phone</small>
@@ -103,7 +103,7 @@ export default function Page() {
             <aside className="br-contact-office" aria-labelledby="br-contact-office-title">
               <span className="br-contact-eyebrow">Registered office</span>
               <h3 id="br-contact-office-title">Bodhi Rural Livelihood &amp; Agri Private Limited</h3>
-              <p>Company Limited by Shares</p>
+              <p>Corporate Identification Number U46209BR2026PTC083153</p>
               <address>
                 Islampur, Nalanda<br />
                 Bihar, India – 801303

@@ -144,16 +144,12 @@ export default function BodhiMartPage() {
 
         <ShopProducts />
 
-        <section aria-labelledby="departments-title" className="hidden md:block">
-          <h2 id="departments-title" className="mb-3 text-xl font-bold"><Copy en="Explore departments" hi="श्रेणियाँ देखें" /></h2>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {categories.map(({ name, hindi, href, icon: Icon, color }) => (
-              <li key={href}><Link href={href} className="flex h-full items-center gap-2 rounded-2xl border border-[#e2e8dd] bg-white p-3 text-sm font-semibold">
-                <span className={`shrink-0 rounded-xl p-2 ${color}`}><Icon size={19} aria-hidden="true" /></span>
-                <Copy en={name} hi={hindi.name} />
-              </Link></li>
-            ))}
-          </ul>
+        <section aria-labelledby="business-title" className="rounded-2xl border border-[#e2e8dd] bg-white p-5">
+          <h2 id="business-title" className="text-xl font-bold">BodhiMart Business</h2>
+          <p className="mt-2"><Copy en="Bulk sourcing enquiries for businesses and institutions in India and overseas." hi="भारत और विदेशों में व्यवसायों और संस्थानों के लिए थोक खरीद की पूछताछ।" /></p>
+          <Link href="/bodhimart/business-enquiry" className="mt-3 inline-block font-semibold underline underline-offset-4">
+            <Copy en="Request a Bulk Quote" hi="थोक मूल्य पूछें" />
+          </Link>
         </section>
 
         <nav aria-label="BodhiMart services" className="flex flex-wrap gap-x-5 gap-y-3 pb-2 text-sm font-semibold underline underline-offset-4">

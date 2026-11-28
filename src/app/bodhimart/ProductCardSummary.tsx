@@ -4,14 +4,12 @@ import { Copy } from './language';
 type Summary = {
   weight: number | string | null;
   brand: string | null;
-  description: string | null;
 };
 
 export function ProductCardSummary({ product }: { product: Summary }) {
   const weight = Number(product.weight);
   const brand = product.brand?.trim();
-  const description = product.description?.trim();
-  if (!(weight > 0) && !brand && !description) return null;
+  if (!(weight > 0) && !brand) return null;
 
   return (
     <div className="mt-1 space-y-1 text-xs text-[#526355]">
@@ -33,7 +31,6 @@ export function ProductCardSummary({ product }: { product: Summary }) {
           )}
         </div>
       )}
-      {description && <p className="line-clamp-1 break-words">{description}</p>}
     </div>
   );
 }

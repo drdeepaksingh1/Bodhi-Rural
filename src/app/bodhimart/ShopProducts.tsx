@@ -8,7 +8,7 @@ import { createClient } from '../../lib/supabase/client';
 import { Copy } from './language';
 import { ProductCardSummary } from './ProductCardSummary';
 
-type Listing = { product_id: string; name: string; image_url: string | null; selling_price: number; unit: string | null; weight: number | null; brand: string | null; description: string | null };
+type Listing = { product_id: string; name: string; image_url: string | null; selling_price: number; unit: string | null; weight: number | null; brand: string | null };
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
 const photoLoader = ({ src }: { src: string }) => src;
 
@@ -22,7 +22,7 @@ export default function ShopProducts() {
     void (async () => {
       try {
         const { data, error } = await client.from('marketplace_public_products')
-          .select('product_id,name,image_url,selling_price,unit,weight,brand,description')
+          .select('product_id,name,image_url,selling_price,unit,weight,brand')
           .eq('status', 'ACTIVE')
           .order('created_at', { ascending: false })
           .order('id', { ascending: false })
@@ -59,7 +59,7 @@ export default function ShopProducts() {
                 </div>
                 <div className="space-y-1 p-2 sm:p-3">
                   <p className="line-clamp-2 text-sm font-semibold">{item.name}</p>
-                  <p className="text-sm font-bold">{money.format(item.selling_price)}{item.unit ? ' / ' + item.unit : ''}</p>
+                  <p className="text-sm font-bold">{money.format(item.selling_price)}{item.unit ? ' / ' + (/^(full|half)$/i.test(item.unit.trim()) ? item.unit.trim().toLowerCase() + ' portion' : item.unit.trim()) : ''}</p>
                   <ProductCardSummary product={item} />
                 </div>
               </Link>
