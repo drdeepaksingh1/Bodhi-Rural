@@ -21,9 +21,20 @@ export default function ShopProducts() {
     const controller = new AbortController();
     void (async () => {
       try {
+        const { data: inventory, error: inventoryError } = await client.from('marketplace_public_inventory')
+          .select('product_id')
+          .gt('available_quantity', 0)
+          .abortSignal(controller.signal);
+        if (inventoryError) throw inventoryError;
+        const ids = (inventory ?? []).map(({ product_id }) => product_id);
+        if (ids.length === 0) {
+          if (!controller.signal.aborted) setProducts([]);
+          return;
+        }
         const { data, error } = await client.from('marketplace_public_products')
           .select('product_id,name,image_url,selling_price,unit,weight,brand')
           .eq('status', 'ACTIVE')
+          .in('id', ids.slice(0, 100))
           .order('created_at', { ascending: false })
           .order('id', { ascending: false })
           .limit(8)
@@ -40,12 +51,12 @@ export default function ShopProducts() {
   return (
     <section aria-labelledby="shop-products-heading">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 id="shop-products-heading" className="text-xl font-bold"><Copy en="Browse products" hi="उत्पाद देखें" /></h2>
+        <h2 id="shop-products-heading" className="text-xl font-bold"><Copy en="In-stock products" hi="स्टॉक में उपलब्ध उत्पाद" /></h2>
         <Link href="/bodhimart/products" className="text-sm font-semibold underline"><Copy en="View all" hi="सभी देखें" /></Link>
       </div>
       {products === null ? <p role="status"><Copy en="Loading products…" hi="उत्पाद लोड हो रहे हैं…" /></p>
         : failed ? <p role="status"><Copy en="Products could not load. Try the full catalogue." hi="उत्पाद लोड नहीं हुए। पूरा कैटलॉग खोलें।" /></p>
-        : products.length === 0 ? <p><Copy en="New products will appear here when available." hi="नए उत्पाद उपलब्ध होने पर यहाँ दिखेंगे।" /></p>
+        : products.length === 0 ? <p><Copy en="No in-stock products to feature right now." hi="अभी दिखाने के लिए स्टॉक में कोई उत्पाद नहीं है।" /></p>
         : <ul className="m-0 list-none [display:grid] grid-cols-2 gap-2 p-0 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
           {products.map((item) => (
             <li key={item.product_id} className="min-w-0">

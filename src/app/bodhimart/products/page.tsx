@@ -360,6 +360,12 @@ export default function BodhiMartProductsPage() {
       );
     }
 
+    if (sort === "DEFAULT") {
+      result.sort((a, b) =>
+        Number(Number(inventoryMap[b.id]?.available_quantity) > 0) -
+        Number(Number(inventoryMap[a.id]?.available_quantity) > 0)
+      );
+    }
     return result;
   }, [products, search, category, selected, categoriesById, sort, stockFilter, categoryMap, inventoryMap]);
 
@@ -669,11 +675,12 @@ export default function BodhiMartProductsPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">
+              <label htmlFor="catalog-sort" className="mb-1 block text-sm font-medium text-gray-700">
                 <Copy en="Sort By" hi="क्रम चुनें" />
               </label>
 
               <select
+                id="catalog-sort"
                 value={sort}
                 onChange={(e) =>
                   setSort(e.target.value)
@@ -681,15 +688,15 @@ export default function BodhiMartProductsPage() {
                 className="w-full rounded-lg border border-gray-300 px-2! py-2! my-0! text-sm outline-none focus:border-green-600"
               >
                 <option value="DEFAULT">
-                  <Copy en="Latest" hi="सबसे नए" />
+                  <Copy en="In stock first" hi="स्टॉक वाले पहले" />
                 </option>
 
                 <option value="PRICE_LOW">
-                  Price: Low to High
+                  <Copy en="Price: Low to High" hi="कीमत: कम से अधिक" />
                 </option>
 
                 <option value="PRICE_HIGH">
-                  Price: High to Low
+                  <Copy en="Price: High to Low" hi="कीमत: अधिक से कम" />
                 </option>
 
                 <option value="SAVINGS">
@@ -703,10 +710,11 @@ export default function BodhiMartProductsPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">
+              <label htmlFor="catalog-availability" className="mb-1 block text-sm font-medium text-gray-700">
                 <Copy en="Availability" hi="उपलब्धता" />
               </label>
               <select
+                id="catalog-availability"
                 value={stockFilter}
                 onChange={(e) => setStockFilter(e.target.value)}
                 className="w-full rounded-lg border border-gray-300 px-2! py-2! my-0! text-sm outline-none focus:border-green-600"
@@ -748,7 +756,7 @@ export default function BodhiMartProductsPage() {
                 {filteredProducts.length !== 1
                   ? "s"
                   : ""}{" "}
-                available
+                listed · {filteredProducts.filter((product) => getAvailableStock(product.id) > 0).length} in stock
               </p>
             )}
             </div>
@@ -1160,7 +1168,7 @@ export default function BodhiMartProductsPage() {
                     { label: "MRP", value: (product: Product) => `₹${Number(product.mrp).toLocaleString("en-IN")}` },
                     { label: "Unit / pack", value: (product: Product) => product.unit || "Not provided" },
                     { label: "Availability", value: (product: Product) => getAvailableStock(product.id) > 0 ? `${getAvailableStock(product.id)} available` : "Out of stock" },
-                    { label: "Fulfilment", value: (product: Product) => product.delivery_available ? "Delivery available" : "Pickup only" },
+                    { label: "Fulfilment", value: (product: Product) => product.delivery_available ? "Check delivery area" : "Pickup only" },
                     { label: "Minimum order", value: (product: Product) => `${Math.max(1, Number(product.minimum_order_quantity) || 1)} ${product.unit || "unit(s)"}` },
                   ].map((row) => (
                     <tr key={row.label} className="border-b border-gray-100 last:border-0">

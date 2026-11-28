@@ -9,12 +9,12 @@ export const metadata: Metadata = {
 };
 
 const sectors = [
-  { mark: '01', title: 'Agriculture & horticulture', detail: 'Crop production, horticulture and sustainable farming systems.' },
-  { mark: '02', title: 'Livestock & dairy', detail: 'Livestock, dairy and allied rural production.' },
-  { mark: '03', title: 'Agricultural inputs', detail: 'Seeds, bio-inputs, equipment and services that support rural production.' },
-  { mark: '04', title: 'Fisheries', detail: 'Fisheries, aquaculture and aquatic farming activities.' },
-  { mark: '05', title: 'Food processing', detail: 'Aggregation, processing, packaging and value addition.' },
-  { mark: '06', title: 'Agri-technology', detail: 'Digital tools for farm management and rural services.' },
+  { mark: '01', title: 'Agriculture & horticulture', hindi: 'कृषि और बागवानी', detail: 'Crop production, horticulture and sustainable farming systems.' },
+  { mark: '02', title: 'Livestock & dairy', hindi: 'पशुपालन और डेयरी', detail: 'Livestock, dairy and allied rural production.' },
+  { mark: '03', title: 'Agricultural inputs', hindi: 'कृषि सामग्री', detail: 'Seeds, bio-inputs, equipment and services that support rural production.' },
+  { mark: '04', title: 'Fisheries', hindi: 'मत्स्य पालन', detail: 'Fisheries, aquaculture and aquatic farming activities.' },
+  { mark: '05', title: 'Food processing', hindi: 'खाद्य प्रसंस्करण', detail: 'Aggregation, processing, packaging and value addition.' },
+  { mark: '06', title: 'Agri-technology', hindi: 'कृषि प्रौद्योगिकी', detail: 'Digital tools for farm management and rural services.' },
 ];
 
 const platforms = [
@@ -22,7 +22,7 @@ const platforms = [
     number: '01',
     name: 'BodhiFarm',
     description: 'A digital workspace for operations, reporting and coordination across rural value chains.',
-    href: '/bodhifarm',
+    href: '/bodhifarm-overview',
     action: 'Explore BodhiFarm',
   },
   {
@@ -204,14 +204,14 @@ export default function Home() {
           <div className="br-wrap br-hero-grid">
             <div className="br-hero-copy">
               <span className="br-eyebrow">Rural enterprise · Agriculture · Technology</span>
-              <h1><Copy en="Building a stronger" hi="मिलकर बनाएँ " /> <em><Copy en="rural future." hi="मज़बूत ग्रामीण भविष्य।" /></em></h1>
+              <h1><Copy en="Building a stronger " hi="मिलकर बनाएँ " /> <em><Copy en="rural future." hi="मज़बूत ग्रामीण भविष्य।" /></em></h1>
               <p className="br-lead">
-                We connect agriculture, rural enterprises and digital tools to create
+                From Bihar, we connect agriculture, rural enterprises and digital commerce to create
                 more resilient livelihoods and stronger value chains across India.
               </p>
               <div className="br-actions">
-                <Link href="/bodhimart/business-enquiry" className="br-button">Request a Bulk Quote <ArrowRight size={16} aria-hidden="true" /></Link>
-                <Link href="/#businesses" className="br-button secondary">Explore Our Businesses <ArrowRight size={16} aria-hidden="true" /></Link>
+                <Link href="/bodhimart/business-enquiry" className="br-button"><Copy en="Request a Bulk Quote" hi="थोक मूल्य पूछें" /> <ArrowRight size={16} aria-hidden="true" /></Link>
+                <Link href="/#businesses" className="br-button secondary"><Copy en="Explore Our Businesses" hi="हमारे व्यवसाय देखें" /> <ArrowRight size={16} aria-hidden="true" /></Link>
               </div>
               <p className="br-hero-note">BODHI RURAL LIVELIHOOD &amp; AGRI PRIVATE LIMITED</p>
             </div>
@@ -259,7 +259,7 @@ export default function Home() {
               {sectors.map((sector) => (
                 <article className="br-sector" key={sector.mark}>
                   <span className="br-sector-mark">{sector.mark}</span>
-                  <h3>{sector.title}</h3>
+                  <h3><Copy en={sector.title} hi={sector.hindi} /></h3>
                   <p>{sector.detail}</p>
                 </article>
               ))}
@@ -276,6 +276,7 @@ export default function Home() {
               </div>
               <p>Purpose-built platforms help connect operations, products and people across the Bodhi Rural ecosystem.</p>
             </div>
+            <Link href="/bodhimart/business-enquiry?type=supplier" className="br-text-link"><Copy en="Become a Supplier" hi="आपूर्तिकर्ता बनें" /></Link>
             <Link href="/skills-training" className="br-text-link">Skills &amp; Training <ArrowRight size={16} aria-hidden="true" /></Link>
             <div className="br-platform-grid">
               {platforms.map((platform) => (

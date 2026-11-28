@@ -277,7 +277,8 @@ export default function RuralNetworkPage() {
           <div>
             <span className="rn-kicker">Work with Bodhi Rural</span>
             <h2>Explore a programme or platform partnership.</h2>
-            <p>We welcome conversations with development organisations, institutions, responsible businesses and technology partners.</p>
+            <p>A field team can record an activity, a programme coordinator can follow up on open tasks, and a partner can review progress with the team.</p>
+            <p><Link href="/farmer/register">Farmer registration</Link> · <Link href="/contact">Producer organisation and institutional enquiries</Link></p>
           </div>
           <Link href="/contact" className="rn-button">Contact our team</Link>
         </div>

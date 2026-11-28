@@ -107,7 +107,7 @@ export default function Footer() {
                 <Copy en="About" hi="हमारे बारे में" />
               </Link>
 
-              <Link href="/bodhifarm" style={linkStyle}>
+              <Link href="/bodhifarm-overview" style={linkStyle}>
                 BodhiFarm
               </Link>
 
