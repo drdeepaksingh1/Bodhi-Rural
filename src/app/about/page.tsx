@@ -42,6 +42,7 @@ const companyDetails = [
   ['Corporate Identification Number', 'U46209BR2026PTC083153'],
   ['Legal name', 'BODHI RURAL LIVELIHOOD & AGRI PRIVATE LIMITED'],
   ['Registered office', 'Islampur, Nalanda, Bihar – 801303'],
+  ['Telephone', '+91 76679 79679'],
   ['Email', 'ceo@brlps.co.in'],
   ['Website', 'www.brlps.co.in'],
 ];
@@ -137,7 +138,7 @@ export default function Page() {
                   <div className="br-about-detail" key={label}>
                     <dt>{label}</dt>
                     <dd>
-                      {label === 'Email' ? <a href="mailto:ceo@brlps.co.in">{value}</a> :
+                      {label === 'Telephone' ? <a href="tel:+917667979679">{value}</a> : label === 'Email' ? <a href="mailto:ceo@brlps.co.in">{value}</a> :
                         label === 'Website' ? <a href="https://www.brlps.co.in">{value}</a> : value}
                     </dd>
                   </div>

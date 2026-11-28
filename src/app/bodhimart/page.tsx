@@ -162,12 +162,11 @@ export default async function BodhiMartPage() {
       </section>
 
       <div className="mx-auto max-w-6xl space-y-8 px-4 py-5 sm:px-8">
-        <section className="relative isolate overflow-hidden rounded-3xl bg-[#284c36] p-6 text-white sm:p-10">
-          <Image src="/branding/bodhi-rural-village-hero.png" alt="" fill sizes="(max-width: 768px) 100vw, 1100px" className="-z-20 object-cover" />
-          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#102d20] via-[#102d20]/85 to-[#102d20]/30" />
-          <h2 className="max-w-xs text-3xl font-bold sm:text-4xl"><Copy en="Shop for home, school and farm" hi="घर, स्कूल और खेत के लिए खरीदारी" /></h2>
-          <Link href="/bodhimart/products" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#f5c65a] px-4 text-sm font-bold text-[#173b2b]">
-            <Copy en="Browse all products" hi="सभी उत्पाद देखें" /><ArrowRight size={16} aria-hidden="true" />
+        <section className="rounded-3xl bg-[#173b2b] px-6 py-10 text-[#fff8e9] sm:px-10">
+          <h2 className="max-w-xl text-3xl font-bold sm:text-4xl"><Copy en="Shop for home, school and farm" hi="घर, स्कूल और खेत के लिए खरीदारी" /></h2>
+          <p className="mt-3 max-w-xl"><Copy en="Browse products currently in stock, or contact us about bulk quantities." hi="स्टॉक में उपलब्ध उत्पाद देखें या थोक मात्रा के लिए हमसे संपर्क करें।" /></p>
+          <Link href="/bodhimart/products?availability=in_stock" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#fff8e9] px-4 text-sm font-bold text-[#173b2b] focus-visible:outline focus-visible:outline-offset-4">
+            <Copy en="Shop in-stock products" hi="स्टॉक में उपलब्ध उत्पाद देखें" /><ArrowRight size={16} aria-hidden="true" />
           </Link>
         </section>
 

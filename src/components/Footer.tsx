@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { Copy } from '../app/bodhimart/language';
 
@@ -33,27 +32,8 @@ export default function Footer() {
               minWidth: '260px',
             }}
           >
-            <Link
-              href="/"
-              style={{
-                display: 'inline-block',
-                background: '#ffffff',
-                padding: '5px',
-                borderRadius: '4px',
-                marginBottom: '10px',
-              }}
-            >
-              <Image
-                src="/branding/bodhi-rural-logo.png"
-                alt="BODHI RURAL LIVELIHOOD & AGRI PRIVATE LIMITED"
-                width={302}
-                height={90}
-                style={{
-                  width: '155px',
-                  height: 'auto',
-                  display: 'block',
-                }}
-              />
+            <Link href="/" className="mb-3 inline-block font-serif text-3xl font-semibold text-[#fff8e9]">
+              <Copy en="Bodhi Rural" hi="बोधी रूरल" />
             </Link>
 
             <p
@@ -122,6 +102,8 @@ export default function Footer() {
               <Link href="/projects" style={linkStyle}>
                 <Copy en="Projects" hi="परियोजनाएँ" />
               </Link>
+
+              <Link href="/careers" style={linkStyle}><Copy en="Careers" hi="करियर" /></Link>
 
               <Link href="/contact" style={linkStyle}>
                 <Copy en="Contact" hi="संपर्क" />
@@ -192,7 +174,7 @@ export default function Footer() {
                 ceo@brlps.co.in
               </a>
               <br />
-              <Link href="/careers" style={{ color: '#ffffff' }}><Copy en="Careers" hi="करियर" /></Link>
+              CIN U46209BR2026PTC083153
               <br />
               <Copy en="Website:" hi="वेबसाइट:" />{' '}
               <a href="https://www.brlps.co.in" style={{ color: '#ffffff', textDecoration: 'none' }}>
@@ -201,6 +183,12 @@ export default function Footer() {
             </p>
           </div>
         </div>
+
+        <nav aria-label="Legal" className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm underline underline-offset-4">
+          <Link href="/privacy-policy"><Copy en="Privacy Policy" hi="गोपनीयता नीति" /></Link>
+          <Link href="/terms-and-conditions"><Copy en="Terms & Conditions" hi="नियम और शर्तें" /></Link>
+          <Link href="/disclaimer"><Copy en="Disclaimer" hi="अस्वीकरण" /></Link>
+        </nav>
 
         {/* Bottom */}
         <div

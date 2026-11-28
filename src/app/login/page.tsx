@@ -6,9 +6,17 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { createClient } from '../../lib/supabase/client';
 
-import { Copy } from '../bodhimart/language';
+import { Copy, useBodhiMartLanguage } from '../bodhimart/language';
+
+const loginCopy = {
+  en: { farm: 'BodhiFarm', mall: 'BodhiMart', company: 'Bodhi Rural', welcome: 'Welcome to', email: 'Enter your registered email', password: 'Enter your password', missingEmail: 'Enter your registered email address.', invalid: 'Check your email and password and try again.', unavailable: 'Sign-in is unavailable. Please try again.', resetFailed: 'Unable to send the reset email. Please try again.', resetSent: 'If the address is registered, check your inbox for a password reset email.' },
+  hi: { farm: 'बोधीफ़ार्म', mall: 'बोधीमार्ट', company: 'बोधी रूरल', welcome: 'में आपका स्वागत है', email: 'अपना पंजीकृत ईमेल दर्ज करें', password: 'अपना पासवर्ड दर्ज करें', missingEmail: 'अपना पंजीकृत ईमेल दर्ज करें।', invalid: 'अपना ईमेल और पासवर्ड जाँचकर फिर प्रयास करें।', unavailable: 'अभी लॉग इन उपलब्ध नहीं है। फिर प्रयास करें।', resetFailed: 'पासवर्ड बदलने का ईमेल नहीं भेजा जा सका। फिर प्रयास करें।', resetSent: 'अगर ईमेल पंजीकृत है, तो पासवर्ड बदलने के लिए अपना इनबॉक्स देखें।' },
+} satisfies Record<'en' | 'hi', Record<string, string>>;
+type LoginStatus = 'missingEmail' | 'invalid' | 'unavailable' | 'resetFailed' | 'resetSent';
 
 function LoginForm() {
+  const language = useBodhiMartLanguage();
+  const copy = loginCopy[language];
   const searchParams = useSearchParams();
   const accountType = searchParams.get('account');
   const isSellerLogin = accountType === 'seller';
@@ -16,7 +24,7 @@ function LoginForm() {
   const requestedRedirect = searchParams.get('redirect') || '';
   const isBodhiFarmLogin = requestedRedirect === '/bodhifarm' || requestedRedirect.startsWith('/bodhifarm/');
   const isBodhiMartLogin = isSellerLogin || isBuyerLogin || requestedRedirect === '/bodhimart' || requestedRedirect.startsWith('/bodhimart/');
-  const loginBrand = isBodhiMartLogin ? 'BodhiMart' : isBodhiFarmLogin ? 'BodhiFarm' : 'Bodhi Rural';
+  const loginBrand = isBodhiMartLogin ? copy.mall : isBodhiFarmLogin ? copy.farm : copy.company;
   const fallbackRedirect = isSellerLogin
     ? '/bodhimart/seller/dashboard'
     : isBuyerLogin
@@ -26,7 +34,7 @@ function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<LoginStatus | ''>('');
   const [isForgotPassword, setIsForgotPassword] = useState(false);
 
   // Safely determine the page to open after successful login
@@ -73,18 +81,14 @@ function LoginForm() {
       });
 
       if (error) {
-        setMessage(error.message);
+        setMessage(error.code === 'invalid_credentials' ? 'invalid' : 'unavailable');
         return;
       }
 
       window.location.assign(getSafeRedirectPath());
 
-    } catch (error) {
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : 'Unable to login. Please try again.'
-      );
+    } catch {
+      setMessage('unavailable');
     } finally {
       setLoading(false);
     }
@@ -97,7 +101,7 @@ function LoginForm() {
     event.preventDefault();
 
     if (!email.trim()) {
-      setMessage('Please enter your registered email address.');
+      setMessage('missingEmail');
       return;
     }
 
@@ -126,20 +130,14 @@ function LoginForm() {
         );
 
       if (error) {
-        setMessage(error.message);
+        setMessage('resetFailed');
         return;
       }
 
-      setMessage(
-        'Password reset email sent successfully. Please check your inbox and open the latest email.'
-      );
+      setMessage('resetSent');
 
-    } catch (error) {
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : 'Unable to send reset email. Please try again.'
-      );
+    } catch {
+      setMessage('resetFailed');
     } finally {
       setLoading(false);
     }
@@ -158,13 +156,13 @@ function LoginForm() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-100 px-4 py-10">
+    <main className="min-h-screen flex items-center justify-center bg-[#fff8e9] px-4 py-10">
 
       <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg">
 
         {/* Branding */}
         <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-green-800">
+          <h1 className="text-3xl font-bold text-[#173b2b]">
             {loginBrand}
           </h1>
 
@@ -175,7 +173,7 @@ function LoginForm() {
                 ? <Copy en="Seller workspace sign in" hi="विक्रेता खाते में लॉग इन करें" />
                 : isBuyerLogin
                   ? <Copy en="Shop and manage your BodhiMart orders" hi="खरीदारी करें और अपने BodhiMart ऑर्डर देखें" />
-                  : `Welcome to ${loginBrand}`}
+                  : language === "hi" ? `${loginBrand} ${copy.welcome}` : `${copy.welcome} ${loginBrand}`}
           </p>
         </div>
 
@@ -193,12 +191,12 @@ function LoginForm() {
         {!isForgotPassword && (isSellerLogin || isBuyerLogin) && (
           <p className="-mt-3 mb-5 text-sm leading-6 text-gray-600">
             {isSellerLogin
-              ? 'Sign in to manage your approved shop. Seller tools are available after BodhiMart admin approval.'
-              : 'Browse the catalogue as a guest. Sign in to save products, use your cart and manage orders.'}
+              ? <Copy en="Sign in to manage your approved shop. Seller tools are available after BodhiMart admin approval." hi="अपनी स्वीकृत दुकान प्रबंधित करने के लिए लॉग इन करें। विक्रेता सुविधाएँ स्वीकृति के बाद उपलब्ध होंगी।" />
+              : <Copy en="Browse the catalogue as a guest. Sign in to save products, use your cart and manage orders." hi="बिना लॉग इन किए उत्पाद देखें। उत्पाद सहेजने, कार्ट इस्तेमाल करने और ऑर्डर प्रबंधित करने के लिए लॉग इन करें।" />}
           </p>
         )}
 
-        {isBuyerLogin && <Link href="/bodhimart/products" className="mb-4 block text-sm font-semibold text-green-800 underline"><Copy en="Continue shopping" hi="खरीदारी जारी रखें" /></Link>}
+        {isBuyerLogin && <Link href="/bodhimart/products" className="mb-4 block text-sm font-semibold text-[#173b2b] underline"><Copy en="Continue shopping" hi="खरीदारी जारी रखें" /></Link>}
 
         <form
           onSubmit={
@@ -223,11 +221,11 @@ function LoginForm() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter your registered email"
+              placeholder={copy.email}
               autoComplete="email"
               required
               disabled={loading}
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 outline-none focus:border-green-600 focus:ring-2 focus:ring-green-100 disabled:bg-gray-100"
+              className="w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 outline-none focus:border-[#173b2b] focus:ring-2 focus:ring-[#173b2b]/25 disabled:bg-gray-100"
             />
           </div>
 
@@ -246,11 +244,11 @@ function LoginForm() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
+                placeholder={copy.password}
                 autoComplete="current-password"
                 required
                 disabled={loading}
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 outline-none focus:border-green-600 focus:ring-2 focus:ring-green-100 disabled:bg-gray-100"
+                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 outline-none focus:border-[#173b2b] focus:ring-2 focus:ring-[#173b2b]/25 disabled:bg-gray-100"
               />
             </div>
           )}
@@ -262,7 +260,7 @@ function LoginForm() {
                 type="button"
                 onClick={openForgotPassword}
                 disabled={loading}
-                className="text-sm font-medium text-green-700 hover:text-green-900"
+                className="text-sm font-medium text-[#173b2b] hover:text-green-900"
               >
                 <Copy en="Forgot Password?" hi="पासवर्ड भूल गए?" />
               </button>
@@ -276,7 +274,7 @@ function LoginForm() {
               aria-live="polite"
               className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800"
             >
-              {message}
+              {copy[message]}
             </div>
           )}
 
@@ -284,7 +282,7 @@ function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-green-700 px-4 py-3 font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg bg-[#173b2b] px-4 py-3 font-semibold text-white transition hover:bg-[#102c20] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading
               ? <Copy en="Please wait..." hi="कृपया प्रतीक्षा करें…" />
@@ -297,12 +295,12 @@ function LoginForm() {
 
         {!isForgotPassword && !isBodhiMartLogin && (
           <div className="mt-5 rounded-xl border border-green-100 bg-green-50 px-4 py-4 text-center">
-            <p className="text-sm text-gray-700">Are you a farmer?</p>
+            <p className="text-sm text-gray-700"><Copy en="Are you a farmer?" hi="क्या आप किसान हैं?" /></p>
             <Link
               href="/farmer/register"
-              className="mt-1 inline-block text-sm font-bold text-green-800 underline underline-offset-4 hover:text-green-950"
+              className="mt-1 inline-block text-sm font-bold text-[#173b2b] underline underline-offset-4 hover:text-green-950"
             >
-              Register as a farmer →
+              <Copy en="Register as a farmer" hi="किसान के रूप में पंजीकरण करें" /> <span aria-hidden="true">→</span>
             </Link>
           </div>
         )}
@@ -315,7 +313,7 @@ function LoginForm() {
               type="button"
               onClick={openLogin}
               disabled={loading}
-              className="text-sm font-medium text-green-700 hover:text-green-900"
+              className="text-sm font-medium text-[#173b2b] hover:text-green-900"
             >
               <Copy en="Back to Login" hi="लॉग इन पर लौटें" />
             </button>
@@ -332,7 +330,7 @@ function LoginForm() {
                   : isBodhiMartLogin
                     ? '/bodhimart/login'
                     : '/'}
-              className="font-semibold text-green-800 underline"
+              className="font-semibold text-[#173b2b] underline"
             >
               {isSellerLogin
                 ? <Copy en="Shopping instead? Buyer login" hi="खरीदारी करनी है? खरीदार लॉग इन" />
@@ -340,17 +338,17 @@ function LoginForm() {
                   ? <Copy en="Selling on BodhiMart? Seller login" hi="BodhiMart पर बेचना है? विक्रेता लॉग इन" />
                   : isBodhiMartLogin
                     ? <Copy en="Choose buyer or seller sign in" hi="खरीदार या विक्रेता लॉग इन चुनें" />
-                    : 'Return to Bodhi Rural'}
+                    : <Copy en="Return to Bodhi Rural" hi="बोधी रूरल पर वापस जाएँ" />}
             </a>
           </div>
         )}
 
         {!isForgotPassword && isBuyerLogin && (
           <p className="mt-3 text-center text-sm text-gray-600">
-            New to BodhiMart?{' '}
+            <Copy en="New to BodhiMart?" hi="बोधीमार्ट पर नए हैं?" />{' '}
             <a
               href={`/bodhimart/register?redirect=${encodeURIComponent(searchParams.get('redirect') || '/bodhimart/products')}`}
-              className="font-semibold text-green-800 underline"
+              className="font-semibold text-[#173b2b] underline"
             >
               <Copy en="Create a buyer account" hi="खरीदार खाता बनाएँ" />
             </a>
@@ -374,9 +372,9 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen flex items-center justify-center bg-gray-100">
+        <main className="min-h-screen flex items-center justify-center bg-[#fff8e9]">
           <p className="text-gray-600">
-            Loading login...
+            <Copy en="Loading login…" hi="लॉग इन पेज खुल रहा है…" />
           </p>
         </main>
       }

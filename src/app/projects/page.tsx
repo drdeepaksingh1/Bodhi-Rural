@@ -253,11 +253,7 @@ export default function ProjectsPage() {
             </p>
             <div className="rp-transparency">
               <BookOpenCheck aria-hidden="true" />
-              <span>
-                This page describes Bodhi Rural’s focus areas and delivery
-                approach. Project locations, partners, timelines and results
-                are shared when they are verified and approved for publication.
-              </span>
+              <span><Copy en="We’re preparing this project portfolio. Verified project profiles will be published here as they become available." hi="हम परियोजनाओं का विवरण तैयार कर रहे हैं। सत्यापित जानकारी उपलब्ध होने पर यहाँ प्रकाशित की जाएगी।" /></span>
             </div>
           </div>
           <div className="rp-focus-grid">
