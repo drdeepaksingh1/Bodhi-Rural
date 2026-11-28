@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react';
 import { Copy } from './bodhimart/language';
 import type { Metadata } from 'next';
 import Image from 'next/image';
@@ -209,8 +210,8 @@ export default function Home() {
                 more resilient livelihoods and stronger value chains across India.
               </p>
               <div className="br-actions">
-                <Link href="/about" className="br-button">Discover Bodhi Rural <span aria-hidden="true">↗</span></Link>
-                <Link href="/bodhimart" className="br-button secondary">Explore BodhiMart <span aria-hidden="true">→</span></Link>
+                <Link href="/bodhimart/business-enquiry" className="br-button">Request a Bulk Quote <ArrowRight size={16} aria-hidden="true" /></Link>
+                <Link href="/#businesses" className="br-button secondary">Explore Our Businesses <ArrowRight size={16} aria-hidden="true" /></Link>
               </div>
               <p className="br-hero-note">BODHI RURAL LIVELIHOOD &amp; AGRI PRIVATE LIMITED</p>
             </div>
@@ -266,7 +267,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="br-platforms">
+        <section id="businesses" className="br-platforms">
           <div className="br-wrap">
             <div className="br-platform-head">
               <div>
@@ -275,6 +276,7 @@ export default function Home() {
               </div>
               <p>Purpose-built platforms help connect operations, products and people across the Bodhi Rural ecosystem.</p>
             </div>
+            <Link href="/skills-training" className="br-text-link">Skills &amp; Training <ArrowRight size={16} aria-hidden="true" /></Link>
             <div className="br-platform-grid">
               {platforms.map((platform) => (
                 <article className="br-platform" key={platform.number}>

@@ -13,7 +13,7 @@ export default function BodhiMartBusinessEnquiryPage() {
   function buildEmailBody(form: HTMLFormElement) {
     const fields = new FormData(form);
     return [
-      'BodhiMart business and bulk sourcing enquiry',
+      `BodhiMart Business — ${fields.get('purpose')}`,
       '',
       `Name: ${fields.get('name')}`,
       `Farm / business / institution: ${fields.get('organization')}`,
@@ -21,7 +21,9 @@ export default function BodhiMartBusinessEnquiryPage() {
       `Phone: ${fields.get('phone')}`,
       `Product or category: ${fields.get('product')}`,
       `Estimated quantity: ${fields.get('quantity')}`,
-      `Delivery PIN code: ${fields.get('pincode')}`,
+      `Country: ${fields.get('country')}`,
+      `Destination city, port or postal code: ${fields.get('destination')}`,
+      `Target delivery window: ${fields.get('deliveryWindow') || 'Flexible'}`,
       `Fulfilment preference: ${fields.get('fulfilment')}`,
       '',
       'Additional details:',
@@ -36,7 +38,7 @@ export default function BodhiMartBusinessEnquiryPage() {
 
     setPrepared(true);
     window.location.href =
-      `mailto:bodhirural@gmail.com,ceo@brlps.co.in?subject=${encodeURIComponent('BodhiMart bulk sourcing enquiry')}&body=${encodeURIComponent(buildEmailBody(form))}`;
+      `mailto:ceo@brlps.co.in?subject=${encodeURIComponent('BodhiMart bulk sourcing enquiry')}&body=${encodeURIComponent(buildEmailBody(form))}`;
   }
 
   async function copyEmailDetails(event: React.MouseEvent<HTMLButtonElement>) {
@@ -45,9 +47,9 @@ export default function BodhiMartBusinessEnquiryPage() {
 
     try {
       await navigator.clipboard.writeText(buildEmailBody(form));
-      setCopyMessage('Enquiry details copied. Paste them into an email to bodhirural@gmail.com or ceo@brlps.co.in.');
+      setCopyMessage('Enquiry details copied. Paste them into an email to ceo@brlps.co.in.');
     } catch {
-      setCopyMessage('Copy was unavailable in this browser. Please use “Continue to email BodhiMart” or email bodhirural@gmail.com or ceo@brlps.co.in directly.');
+      setCopyMessage('Copy was unavailable in this browser. Please use “Continue to email BodhiMart” or email ceo@brlps.co.in directly.');
     }
   }
 
@@ -59,14 +61,14 @@ export default function BodhiMartBusinessEnquiryPage() {
             ← BodhiMart
           </Link>
           <p className="mt-8 text-xs font-bold uppercase tracking-[0.2em] text-[#e5c56d]">
-            Trade and institutional buying
+            BodhiMart Business
           </p>
           <h1 className="mt-3 max-w-3xl text-3xl font-semibold tracking-tight sm:text-5xl">
-            Plan your next bulk order with BodhiMart.
+            Bulk sourcing for businesses and institutions.
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-white/75 sm:text-lg">
             Tell us what your farm, shop or institution needs. Our team can help
-            check sourcing, quantities and fulfilment options.
+            check specifications, availability and fulfilment options for domestic and international enquiries.
           </p>
         </div>
       </section>
@@ -74,13 +76,20 @@ export default function BodhiMartBusinessEnquiryPage() {
       <section className="mx-auto grid !mt-0 max-w-6xl !grid-cols-1 gap-8 px-5 py-10 sm:px-8 lg:!grid-cols-[minmax(0,1fr)_300px] lg:py-14">
         <form onSubmit={prepareEmail} className="rounded-3xl border border-[#e1e8df] bg-white p-5 shadow-sm sm:p-8">
           <div className="mb-7">
-            <h2 className="text-xl font-bold">Request sourcing help</h2>
+            <h2 className="text-xl font-bold">Request a bulk quote or apply to supply</h2>
             <p className="mt-2 text-sm leading-6 text-gray-600">
               Share a few details so we can understand the order you have in mind.
             </p>
           </div>
 
           <div className="grid !mt-0 !grid-cols-1 gap-5 sm:!grid-cols-2">
+            <label className="text-sm font-semibold text-gray-700 sm:col-span-2">
+              Enquiry type
+              <select className={fieldClass} name="purpose">
+                <option>Request a bulk quote</option>
+                <option>Become a supplier</option>
+              </select>
+            </label>
             <label className="text-sm font-semibold text-gray-700">
               Your name <span className="text-red-600">*</span>
               <input className={fieldClass} name="name" autoComplete="name" required maxLength={100} />
@@ -106,8 +115,16 @@ export default function BodhiMartBusinessEnquiryPage() {
               <input className={fieldClass} name="quantity" required maxLength={80} placeholder="For example: 50 bags or 200 kg" />
             </label>
             <label className="text-sm font-semibold text-gray-700">
-              Delivery PIN code <span className="text-red-600">*</span>
-              <input className={fieldClass} name="pincode" inputMode="numeric" pattern="[0-9]{6}" autoComplete="postal-code" required title="Enter a 6-digit PIN code" />
+              Destination country <span className="text-red-600">*</span>
+              <input className={fieldClass} name="country" autoComplete="country-name" required maxLength={100} />
+            </label>
+            <label className="text-sm font-semibold text-gray-700">
+              Destination city, port or postal code <span className="text-red-600">*</span>
+              <input className={fieldClass} name="destination" required maxLength={140} />
+            </label>
+            <label className="text-sm font-semibold text-gray-700">
+              Target delivery window
+              <input className={fieldClass} name="deliveryWindow" maxLength={100} placeholder="For example: first half of March" />
             </label>
             <label className="text-sm font-semibold text-gray-700">
               Preferred fulfilment
@@ -119,7 +136,7 @@ export default function BodhiMartBusinessEnquiryPage() {
             </label>
             <label className="text-sm font-semibold text-gray-700 sm:col-span-2">
               Other requirements
-              <textarea className={`${fieldClass} min-h-28 resize-y`} name="details" maxLength={1000} placeholder="Timing, preferred pack sizes or other useful details" />
+              <textarea className={`${fieldClass} min-h-28 resize-y`} name="details" maxLength={1000} placeholder="Grade, pack size, specifications or documentation required" />
             </label>
           </div>
 
@@ -152,11 +169,11 @@ export default function BodhiMartBusinessEnquiryPage() {
           </ol>
           <div className="mt-7 border-t border-[#d1dfd1] pt-5 text-sm leading-6 text-[#43594a]">
             Prefer to call? <a className="font-bold text-[#176b3a] hover:underline" href="tel:+917667979679">+91 76679 79679</a>
-            <br />Email: <a className="font-bold text-[#176b3a] hover:underline" href="mailto:bodhirural@gmail.com,ceo@brlps.co.in">bodhirural@gmail.com · ceo@brlps.co.in</a>
+            <br />Email: <a className="font-bold text-[#176b3a] hover:underline" href="mailto:ceo@brlps.co.in">ceo@brlps.co.in</a>
             <br />Website: <a className="font-bold text-[#176b3a] hover:underline" href="https://www.brlps.co.in">www.brlps.co.in</a>
           </div>
           <Link href="/bodhimart/products" className="mt-6 inline-flex text-sm font-bold text-[#176b3a] hover:underline">
-            Browse the catalogue →
+            Browse the retail catalogue →
           </Link>
         </aside>
       </section>

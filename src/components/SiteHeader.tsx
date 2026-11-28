@@ -48,7 +48,25 @@ export default function SiteHeader() {
         : 'Login';
   const loginPageIsActive = pathname === '/login' || pathname === '/bodhimart/login';
 
+  const navigation = isBodhiMartPage && pathname !== '/bodhimart/business-enquiry'
+    ? [
+        { href: '/bodhimart', en: 'Shop', hi: 'खरीदारी' },
+        { href: '/bodhimart/products', en: 'Products', hi: 'उत्पाद' },
+        { href: '/bodhimart/business-enquiry', en: 'BodhiMart Business', hi: 'BodhiMart बिज़नेस' },
+        { href: '/bodhimart/help', en: 'Help', hi: 'सहायता' },
+      ]
+    : [
+        { href: '/about', en: 'Company', hi: 'कंपनी' },
+        { href: '/#businesses', en: 'Businesses', hi: 'व्यवसाय' },
+        { href: '/projects', en: 'Projects', hi: 'परियोजनाएँ' },
+        { href: '/bodhimart', en: 'Marketplace', hi: 'बाज़ार' },
+        { href: '/contact', en: 'Contact', hi: 'संपर्क' },
+        { href: '/bodhimart/business-enquiry', en: 'Request a Bulk Quote', hi: 'थोक मूल्य पूछें' },
+      ];
+
   function isActive(href: string) {
+    if (href === '/bodhimart') return pathname === href;
+
     // Normal page URL
     if (pathname === href || pathname.startsWith(`${href}/`)) {
       return true;
@@ -124,59 +142,11 @@ export default function SiteHeader() {
             gap: '12px',
           }}
         >
-          <NavLink
-            href="/about"
-            active={isActive('/about')}
-          >
-            <Copy en="About" hi="हमारे बारे में" />
-          </NavLink>
-
-          <NavLink
-            href="/bodhifarm"
-            active={isActive('/bodhifarm')}
-          >
-            BodhiFarm
-          </NavLink>
-
-          <NavLink
-            href="/bodhimart"
-            active={isActive('/bodhimart')}
-          >
-            BodhiMart
-          </NavLink>
-
-          <NavLink
-            href="/farmer-network"
-            active={isActive('/farmer-network')}
-          >
-            <Copy en="Rural Network" hi="ग्रामीण नेटवर्क" />
-          </NavLink>
-
-          <NavLink
-            href="/projects"
-            active={isActive('/projects')}
-          >
-            <Copy en="Projects" hi="परियोजनाएँ" />
-          </NavLink>
-
-          <NavLink
-            href="/careers"
-            active={isActive('/careers')}
-          >
-            <Copy en="Careers" hi="करियर" />
-          </NavLink>
-
-          <NavLink
-            href="/contact"
-            active={isActive('/contact')}
-          >
-            <Copy en="Contact" hi="संपर्क" />
-          </NavLink>
-
-          <NavLink href="/skills-training" active={isActive('/skills-training')}>
-            <Copy en="Skills & Training" hi="कौशल और प्रशिक्षण" />
-          </NavLink>
-
+          {navigation.map(({ href, en, hi }) => (
+            <NavLink key={href} href={href} active={isActive(href)}>
+              <Copy en={en} hi={hi} />
+            </NavLink>
+          ))}
 
           <Link
             href={loginHref}
@@ -232,65 +202,11 @@ export default function SiteHeader() {
             padding: '10px 20px 18px',
           }}
         >
-          <MobileLink
-            href="/about"
-            onClick={closeMenu}
-            active={isActive('/about')}
-          >
-            <Copy en="About" hi="हमारे बारे में" />
-          </MobileLink>
-
-          <MobileLink
-            href="/bodhifarm"
-            onClick={closeMenu}
-            active={isActive('/bodhifarm')}
-          >
-            BodhiFarm
-          </MobileLink>
-
-          <MobileLink
-            href="/bodhimart"
-            onClick={closeMenu}
-            active={isActive('/bodhimart')}
-          >
-            BodhiMart
-          </MobileLink>
-
-          <MobileLink
-            href="/farmer-network"
-            onClick={closeMenu}
-            active={isActive('/farmer-network')}
-          >
-            <Copy en="Rural Network" hi="ग्रामीण नेटवर्क" />
-          </MobileLink>
-
-          <MobileLink
-            href="/projects"
-            onClick={closeMenu}
-            active={isActive('/projects')}
-          >
-            <Copy en="Projects" hi="परियोजनाएँ" />
-          </MobileLink>
-
-          <MobileLink
-            href="/careers"
-            onClick={closeMenu}
-            active={isActive('/careers')}
-          >
-            <Copy en="Careers" hi="करियर" />
-          </MobileLink>
-
-          <MobileLink
-            href="/contact"
-            onClick={closeMenu}
-            active={isActive('/contact')}
-          >
-            <Copy en="Contact" hi="संपर्क" />
-          </MobileLink>
-
-          <MobileLink href="/skills-training" onClick={closeMenu} active={isActive('/skills-training')}>
-            <Copy en="Skills & Training" hi="कौशल और प्रशिक्षण" />
-          </MobileLink>
+          {navigation.map(({ href, en, hi }) => (
+            <MobileLink key={href} href={href} active={isActive(href)} onClick={closeMenu}>
+              <Copy en={en} hi={hi} />
+            </MobileLink>
+          ))}
 
           <Link
             href={loginHref}

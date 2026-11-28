@@ -181,16 +181,18 @@ export default function Footer() {
             >
               <Copy en="Phone:" hi="फ़ोन:" /> <a href="tel:+917667979679" style={{ color: '#ffffff', textDecoration: 'none' }}>+91 76679 79679</a>
               <br />
-              <Copy en="Email:" hi="ईमेल:" />{' '}
+              <Copy en="Email" hi="ईमेल" />{' '}
               <a
-                href="mailto:bodhirural@gmail.com,ceo@brlps.co.in"
+                href="mailto:ceo@brlps.co.in"
                 style={{
                   color: '#ffffff',
                   textDecoration: 'none',
                 }}
               >
-                bodhirural@gmail.com · ceo@brlps.co.in
+                ceo@brlps.co.in
               </a>
+              <br />
+              <Link href="/careers" style={{ color: '#ffffff' }}><Copy en="Careers" hi="करियर" /></Link>
               <br />
               <Copy en="Website:" hi="वेबसाइट:" />{' '}
               <a href="https://www.brlps.co.in" style={{ color: '#ffffff', textDecoration: 'none' }}>

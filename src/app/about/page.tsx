@@ -39,9 +39,10 @@ const valueChain = [
 ];
 
 const companyDetails = [
+  ['Corporate Identification Number', 'U46209BR2026PTC083153'],
   ['Legal name', 'BODHI RURAL LIVELIHOOD & AGRI PRIVATE LIMITED'],
   ['Registered office', 'Islampur, Nalanda, Bihar – 801303'],
-  ['Email', 'bodhirural@gmail.com · ceo@brlps.co.in'],
+  ['Email', 'ceo@brlps.co.in'],
   ['Website', 'www.brlps.co.in'],
 ];
 
@@ -136,7 +137,7 @@ export default function Page() {
                   <div className="br-about-detail" key={label}>
                     <dt>{label}</dt>
                     <dd>
-                      {label === 'Email' ? <a href="mailto:bodhirural@gmail.com,ceo@brlps.co.in">{value}</a> :
+                      {label === 'Email' ? <a href="mailto:ceo@brlps.co.in">{value}</a> :
                         label === 'Website' ? <a href="https://www.brlps.co.in">{value}</a> : value}
                     </dd>
                   </div>
