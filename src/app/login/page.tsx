@@ -194,9 +194,11 @@ function LoginForm() {
           <p className="-mt-3 mb-5 text-sm leading-6 text-gray-600">
             {isSellerLogin
               ? 'Sign in to manage your approved shop. Seller tools are available after BodhiMart admin approval.'
-              : 'Sign in to shop the catalogue, save products and manage your orders.'}
+              : 'Browse the catalogue as a guest. Sign in to save products, use your cart and manage orders.'}
           </p>
         )}
+
+        {isBuyerLogin && <a href="/bodhimart/products" className="mb-4 block text-sm font-semibold text-green-800 underline"><Copy en="Continue shopping" hi="खरीदारी जारी रखें" /></a>}
 
         <form
           onSubmit={

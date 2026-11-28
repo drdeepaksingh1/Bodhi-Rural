@@ -68,7 +68,13 @@ export default function Page() {
               </p>
             </div>
             <aside className="br-contact-note">
-              <strong>We welcome enquiries about</strong>
+              <strong>Choose an enquiry</strong>
+              <ul className="mt-2 space-y-2 underline">
+                <li><Link href="/bodhimart/business-enquiry">Bulk purchase</Link></li>
+                <li><Link href="/bodhimart/business-enquiry?type=supplier">Supplier enquiries</Link></li>
+                <li><a href="mailto:ceo@brlps.co.in?subject=Bodhi%20Rural%20partnership">Partnerships</a></li>
+                <li><Link href="/bodhimart/help#support">Order support</Link></li>
+              </ul>
               Company information, collaboration opportunities and our work
               across rural value chains.
             </aside>

@@ -64,7 +64,7 @@ export default async function SkillsTrainingPage() {
 
         {error ? (
           <div role="status" className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm leading-6 text-amber-950">
-            Training resources are being prepared. Please check again soon or <a className="font-bold underline" href="mailto:bodhirural@gmail.com,ceo@brlps.co.in">contact our team</a>.
+            Training resources are being prepared. Please check again soon or <a className="font-bold underline" href="mailto:ceo@brlps.co.in">contact our team</a>.
           </div>
         ) : resources.length ? (
           <div className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -98,7 +98,7 @@ export default async function SkillsTrainingPage() {
             <GraduationCap aria-hidden="true" className="mx-auto text-[#578062]" size={38} />
             <h3 className="mt-4 text-xl font-semibold"><Copy en="New learning resources are on the way" hi="जल्द ही नई प्रशिक्षण सामग्री उपलब्ध होगी।" /></h3>
             <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-[#607265]">Video lessons and live training links will appear here after our team publishes them.</p>
-            <a href="mailto:bodhirural@gmail.com,ceo@brlps.co.in?subject=Skills%20and%20training%20enquiry" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-[#1c643f] px-5 py-2 text-sm font-bold text-white hover:bg-[#154b30]">Ask about training</a>
+            <a href="mailto:ceo@brlps.co.in?subject=Skills%20and%20training%20enquiry" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-[#1c643f] px-5 py-2 text-sm font-bold text-white hover:bg-[#154b30]">Ask about training</a>
           </div>
         )}
 

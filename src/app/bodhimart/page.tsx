@@ -1,3 +1,4 @@
+import { publicMarketplace } from '../../lib/marketplace-public';
 import { Copy } from './language';
 import ShopProducts from './ShopProducts';
 import type { Metadata } from "next";
@@ -103,15 +104,42 @@ const categories = [
   },
 ];
 
-export default function BodhiMartPage() {
+export const revalidate = 300;
+
+async function getListedCategories() {
+  const client = publicMarketplace();
+  if (!client) return null;
+
+  const [categoryResult, productResult] = await Promise.all([
+    client.from('marketplace_categories').select('id,slug,parent_id'),
+    client.from('marketplace_public_products').select('category_id').eq('status', 'ACTIVE'),
+  ]);
+  if (categoryResult.error || productResult.error) return null;
+
+  const byId = new Map((categoryResult.data ?? []).map((category) => [category.id, category]));
+  const slugs = new Set<string>();
+  for (const product of productResult.data ?? []) {
+    const visited = new Set<string>();
+    let category = byId.get(product.category_id);
+    while (category && !visited.has(category.id)) {
+      visited.add(category.id);
+      slugs.add(category.slug);
+      category = byId.get(category.parent_id);
+    }
+  }
+  return slugs;
+}
+
+export default async function BodhiMartPage() {
+  const listedCategories = await getListedCategories();
   return (
     <main className="bg-[#f5f4eb] text-[#173b2b]">
       <section className={`${printStyles.hero} bg-[#173e2e] text-white`}>
         <div className="mx-auto max-w-6xl px-4 pb-5 pt-6 sm:px-8">
           <div className="flex items-center justify-between gap-3">
             <h1 className="flex items-center gap-2 text-3xl font-bold"><Image src="/branding/bodhi-mart-mark.jpg" width={36} height={36} alt="" className="size-9 shrink-0 rounded-md bg-white object-contain" /> BodhiMart</h1>
-            <Link href="/bodhimart/addresses" className="rounded-xl border border-white/35 px-3 py-2 text-sm">
-              <Copy en="Delivery address" hi="डिलीवरी पता" />
+            <Link href="/bodhimart/delivery-coverage" className="rounded-xl border border-white/35 px-3 py-2 text-sm">
+              <Copy en="Check delivery" hi="डिलीवरी जाँचें" />
             </Link>
           </div>
           <form action="/bodhimart/products" className="mt-4 flex items-center gap-2 rounded-2xl bg-white p-2 text-[#173b2b]">
@@ -122,13 +150,14 @@ export default function BodhiMartPage() {
             <button className="min-h-11 rounded-xl bg-[#f5c65a] px-3 font-semibold"><Copy en="Search" hi="खोजें" /></button>
           </form>
           <nav aria-label="Shop by category" className="mt-4 flex gap-3 overflow-x-auto pb-2">
-            {categories.map(({ name, hindi, href, icon: Icon, color }) => (
+            {categories.filter(({ href }) => !listedCategories || listedCategories.has(href.split("=")[1])).map(({ name, hindi, href, icon: Icon, color }) => (
               <Link key={href} href={href} className="flex w-24 shrink-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center text-xs font-semibold hover:bg-white/10">
                 <span className={`rounded-2xl p-2.5 ${color}`}><Icon size={22} aria-hidden="true" /></span>
                 <Copy en={name} hi={hindi.name} />
               </Link>
             ))}
           </nav>
+          <p className="text-xs text-white/80"><Copy en="Stock varies by category." hi="उपलब्धता श्रेणी के अनुसार बदलती है।" /></p>
         </div>
       </section>
 
