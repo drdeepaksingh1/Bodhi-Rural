@@ -18,7 +18,7 @@ type Address = {
   address_line1: string; address_line2: string | null; landmark: string | null;
   pincode: string | null; is_default: boolean;
 };
-type Slot = { id: string; starts_at: string; ends_at: string; fee: number };
+type Slot = { id: string; starts_at: string; ends_at: string; fee: number; quick_minutes?: number };
 type Order = { order_id: string; order_number: string; total_amount: number; delivery_method: "STANDARD" | "PICKUP" };
 type AddressForm = {
   address_name: string; recipient_name: string; mobile: string; address_line1: string;
@@ -37,6 +37,11 @@ export default function BodhiMartCheckoutPage() {
   const [addressId, setAddressId] = useState("NEW");
   const [addressForm, setAddressForm] = useState<AddressForm>(blankAddress);
   const [deliveryMethod, setDeliveryMethod] = useState<"STANDARD" | "PICKUP">("STANDARD");
+  const [gps, setGps] = useState<{ latitude: number; longitude: number; accuracy: number } | null>(null);
+  const [gpsBusy, setGpsBusy] = useState(false);
+  const [gpsError, setGpsError] = useState(false);
+  const [quickSlots, setQuickSlots] = useState<Slot[]>([]);
+  const [quickAddress, setQuickAddress] = useState('');
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slotId, setSlotId] = useState('');
   const [slotAddress, setSlotAddress] = useState('');
@@ -129,7 +134,7 @@ export default function BodhiMartCheckoutPage() {
     return sum + Math.round(base * Number(item.product?.tax_percent || 0)) / 100;
   }, 0), [items]);
   const chosenSlot = slotAddress === addressId && deliveryMethod === 'STANDARD'
-    ? slots.find((slot) => slot.id === slotId)
+    ? [...slots, ...(quickAddress === addressId ? quickSlots : [])].find((slot) => slot.id === slotId)
     : undefined;
   const deliveryFee = Number(chosenSlot?.fee || 0);
   const total = subtotal + tax + deliveryFee;
@@ -145,6 +150,31 @@ export default function BodhiMartCheckoutPage() {
     });
     return () => { current = false; };
   }, [addressId, deliveryMethod, items]);
+
+  function checkQuickDelivery() {
+    if (!navigator.geolocation || gpsBusy || addressId === 'NEW') { setGpsError(true); return; }
+    setGpsBusy(true);
+    setGpsError(false);
+    setSlotId('');
+    setQuickSlots([]);
+    setGps(null);
+    const address = addressId;
+    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+      try {
+        const { data, error } = await supabase.rpc('bodhimart_checkout_quick_slots', {
+          p_address: address, p_lat: coords.latitude, p_lon: coords.longitude, p_accuracy: coords.accuracy,
+        });
+        if (error || coords.accuracy > 150) throw error ?? new Error('Location accuracy is too low.');
+        setGps({ latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy });
+        setQuickAddress(address);
+        setQuickSlots(data ?? []);
+      } catch {
+        setGpsError(true);
+      } finally {
+        setGpsBusy(false);
+      }
+    }, () => { setGpsError(true); setGpsBusy(false); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+  }
 
   function slotLabel(slot: Slot) {
     const start = new Date(slot.starts_at);
@@ -212,7 +242,18 @@ export default function BodhiMartCheckoutPage() {
         p_delivery_address_id: selectedAddress,
         p_customer_notes: notes.trim() || null,
       };
-      const { data, error: orderError } = chosenSlot
+      const bookingGps = chosenSlot?.quick_minutes ? await new Promise<GeolocationCoordinates>((resolve, reject) => {
+        if (!navigator.geolocation) { reject(new Error('GPS is required for quick delivery.')); return; }
+        navigator.geolocation.getCurrentPosition((position) => resolve(position.coords),
+          () => reject(new Error('Allow current GPS access before placing a quick delivery order.')),
+          { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+      }) : null;
+      const { data, error: orderError } = chosenSlot?.quick_minutes && bookingGps
+        ? await supabase.rpc('bodhimart_place_quick_order', {
+          ...commonParams, p_slot: chosenSlot.id, p_expected_fee: Number(chosenSlot.fee),
+          p_lat: bookingGps.latitude, p_lon: bookingGps.longitude, p_accuracy: bookingGps.accuracy,
+        })
+        : chosenSlot
         ? await supabase.rpc('bodhimart_place_scheduled_order', {
           ...commonParams, p_slot: chosenSlot.id, p_expected_fee: Number(chosenSlot.fee),
         })
@@ -318,11 +359,23 @@ export default function BodhiMartCheckoutPage() {
               </div>}
             </div>}
 
-            {deliveryMethod === 'STANDARD' && slotAddress === addressId && slots.length > 0 && (
+            {deliveryMethod === 'STANDARD' && addressId !== 'NEW' && (
+              <div className="space-y-3 rounded-2xl bg-white p-6 shadow-sm">
+                <h2 className="font-bold"><Copy en="Quick delivery" hi="त्वरित डिलीवरी" /></h2>
+                <p className="text-sm"><Copy en="Allow GPS at your delivery address to check quick delivery. We use the location to check service coverage." hi="त्वरित डिलीवरी जाँचने के लिए अपने डिलीवरी पते पर जीपीएस की अनुमति दें। स्थान का उपयोग सेवा क्षेत्र जाँचने के लिए होता है।" /></p>
+                <button type="button" onClick={checkQuickDelivery} disabled={gpsBusy || submitting} className="min-h-11 rounded-lg border border-green-800 px-3 font-semibold">
+                  {gpsBusy ? <Copy en="Checking location…" hi="स्थान जाँच रहे हैं…" /> : <Copy en="Use GPS to check quick delivery" hi="जीपीएस से त्वरित डिलीवरी जाँचें" />}
+                </button>
+                {gpsError && <p role="status"><Copy en="Could not verify GPS. Check permission and location accuracy, or use standard delivery." hi="जीपीएस सत्यापित नहीं हुआ। अनुमति और सटीकता जाँचें या सामान्य डिलीवरी चुनें।" /></p>}
+                {!gpsBusy && gps && quickAddress === addressId && quickSlots.length === 0 && <p role="status"><Copy en="No quick delivery slots are available for this location and cart." hi="इस स्थान और कार्ट के लिए त्वरित डिलीवरी उपलब्ध नहीं है।" /></p>}
+              </div>
+            )}
+            {deliveryMethod === 'STANDARD' && slotAddress === addressId && (slots.length > 0 || (quickAddress === addressId && quickSlots.length > 0)) && (
               <div className="rounded-2xl bg-white p-6 shadow-sm">
                 <label className="block font-semibold" htmlFor="delivery-window"><Copy en="Delivery window" hi="डिलीवरी का समय" /></label>
                 <select id="delivery-window" value={chosenSlot?.id ?? ''} onChange={(event) => setSlotId(event.target.value)} className="mt-2 w-full rounded-lg border px-3 py-3">
                   <option value=""><Copy en="Standard delivery" hi="सामान्य डिलीवरी" /></option>
+                  {quickAddress === addressId && quickSlots.map((slot) => <option key={slot.id} value={slot.id}>Quick · {slot.quick_minutes} min · {slotLabel(slot)} · {money(Number(slot.fee))}</option>)}
                   {slots.map((slot) => <option key={slot.id} value={slot.id}>{slotLabel(slot)} · {money(Number(slot.fee))}</option>)}
                 </select>
                 <p className="text-sm text-gray-600"><Copy en="A window is booked when the order is placed. Only matching saved addresses are eligible." hi="ऑर्डर देने पर समय तय होगा। केवल मिलान करने वाले सहेजे गए पते पात्र हैं।" /></p>
