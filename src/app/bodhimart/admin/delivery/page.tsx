@@ -7,7 +7,7 @@ const route = '/bodhimart/admin/delivery';
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 type Options = {
-  orders: { id: string; order_number: string; order_status: string; partner_id: string | null }[];
+  orders: { id: string; order_number: string; order_status: string; partner_id: string | null; delivery_window_start: string | null; delivery_window_end: string | null }[];
   partners: { id: string; name: string }[];
 };
 
@@ -61,6 +61,9 @@ export default async function DispatchPage({ searchParams }: {
       <Link href="/bodhimart/admin/sellers" className="text-green-800 underline">
         <Copy en="Seller administration" hi="विक्रेता प्रबंधन" />
       </Link>
+      <Link href="/bodhimart/admin/delivery/slots" className="block font-semibold text-green-800 underline">
+        <Copy en="Manage scheduled delivery windows" hi="तय डिलीवरी समय प्रबंधित करें" />
+      </Link>
       <h1 className="text-3xl font-bold text-green-950">
         <Copy en="Assign deliveries" hi="डिलीवरी सौंपें" />
       </h1>
@@ -79,6 +82,9 @@ export default async function DispatchPage({ searchParams }: {
             <li key={order.id} className="rounded-xl border bg-white p-4">
               <p className="font-semibold">{order.order_number}</p>
               <p className="text-sm text-gray-600">{order.order_status.replaceAll('_', ' ')}</p>
+              {order.delivery_window_start && order.delivery_window_end && <p className="text-sm font-semibold">
+                {new Date(order.delivery_window_start).toLocaleString('en-IN', {timeZone:'Asia/Kolkata'})} – {new Date(order.delivery_window_end).toLocaleString('en-IN', {timeZone:'Asia/Kolkata'})} IST
+              </p>}
               {options.partners.length > 0 && (
                 <form action={assign} className="mt-3 flex flex-wrap items-end gap-3">
                   <input type="hidden" name="order" value={order.id} />

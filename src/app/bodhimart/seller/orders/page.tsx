@@ -26,6 +26,7 @@ type MarketplaceOrder = {
   total_amount: number;
   created_at: string;
 };
+type DeliveryWindow = { order_id: string; delivery_window_start: string; delivery_window_end: string };
 type OrderItem = {
   order_id: string;
   product_name_snapshot: string;
@@ -46,6 +47,7 @@ export default function SellerOrdersPage() {
   const [seller, setSeller] = useState<Seller | null>(null);
   const [orders, setOrders] = useState<SellerOrder[]>([]);
   const [marketOrders, setMarketOrders] = useState<Record<string, MarketplaceOrder>>({});
+  const [windows, setWindows] = useState<Record<string, DeliveryWindow>>({});
   const [itemsByOrder, setItemsByOrder] = useState<Record<string, OrderItem[]>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -87,6 +89,7 @@ export default function SellerOrdersPage() {
         return;
       }
       setSeller(sellerData);
+      setWindows({});
 
       const { data: sellerOrderRows, error: ordersError } = await supabase
         .from('marketplace_seller_orders')
@@ -105,7 +108,7 @@ export default function SellerOrdersPage() {
         return;
       }
 
-      const [marketResult, itemResult] = await Promise.all([
+      const [marketResult, itemResult, windowResult] = await Promise.all([
         supabase
           .from('marketplace_orders')
           .select('id, order_number, order_status, payment_status, payment_method, delivery_method, customer_notes, total_amount, created_at')
@@ -115,6 +118,7 @@ export default function SellerOrdersPage() {
           .select('order_id, product_name_snapshot, sku_snapshot, unit, quantity, unit_price, line_total')
           .eq('seller_id', sellerData.id)
           .in('order_id', ids),
+        supabase.rpc('bodhimart_seller_delivery_windows', { p_orders: ids }),
       ]);
       if (marketResult.error) throw marketResult.error;
       if (itemResult.error) throw itemResult.error;
@@ -126,6 +130,7 @@ export default function SellerOrdersPage() {
         itemMap[row.order_id] ||= [];
         itemMap[row.order_id].push(row);
       }
+      setWindows(Object.fromEntries(((windowResult.data ?? []) as DeliveryWindow[]).map((window) => [window.order_id, window])));
       setMarketOrders(marketMap);
       setItemsByOrder(itemMap);
     } catch (cause) {
@@ -424,6 +429,11 @@ const statuses = useMemo(() => orders.map((order) => order.status).filter((statu
                         ) : <p className="muted">Item details are not available for this order.</p>}
                       </div>
 
+                      {windows[order.order_id] && (
+                        <p className="text-sm font-semibold"><Copy en="Booked delivery window" hi="बुक किया गया डिलीवरी समय" />{' '}
+                          {new Date(windows[order.order_id].delivery_window_start).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} – {new Date(windows[order.order_id].delivery_window_end).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
+                        </p>
+                      )}
                       {market?.customer_notes && (
                         <div className="seller-note">
                           <strong><Copy en="Note for seller" hi="विक्रेता के लिए संदेश" /></strong>
