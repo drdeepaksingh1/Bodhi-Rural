@@ -103,6 +103,8 @@ export default function Footer() {
                 <Copy en="Projects" hi="परियोजनाएँ" />
               </Link>
 
+              <Link href="/trust" style={linkStyle}><Copy en="Trust & Transparency" hi="विश्वास और पारदर्शिता" /></Link>
+              <Link href="/research" style={linkStyle}><Copy en="Research" hi="शोध" /></Link>
               <Link href="/careers" style={linkStyle}><Copy en="Careers" hi="करियर" /></Link>
 
               <Link href="/contact" style={linkStyle}>

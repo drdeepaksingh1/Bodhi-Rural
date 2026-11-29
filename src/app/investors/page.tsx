@@ -24,7 +24,7 @@ export default function Investors() {
         ]).map(([href, en, hi]) => <Link key={href} className="rounded-lg border border-[#dce2d7] bg-[#faf8f2] p-4 font-semibold underline underline-offset-4" href={href}><Copy en={en} hi={hi} /></Link>)}
       </nav>
       <p className="text-sm">Bodhi Rural Livelihood &amp; Agri Private Limited · CIN U46209BR2026PTC083153</p>
-      <a className="inline-flex min-h-11 items-center rounded-lg bg-[#14532d] px-4 font-semibold !text-white" href="mailto:ceo@brlps.co.in?subject=Bodhi%20Rural%20investor%20enquiry"><Copy en="Email an investor enquiry" hi="निवेशक पूछताछ ईमेल करें" /></a>
+      <Link className="inline-flex min-h-11 items-center rounded-lg bg-[#14532d] px-4 font-semibold !text-white" href="/contact?topic=investor#enquiry"><Copy en="Prepare an investor enquiry" hi="निवेशक पूछताछ तैयार करें" /></Link>
     </main>
   );
 }

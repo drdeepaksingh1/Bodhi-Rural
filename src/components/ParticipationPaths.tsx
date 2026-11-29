@@ -5,6 +5,7 @@ import { Copy } from '../app/bodhimart/language';
 type Path = { href: string; title: [string, string]; detail: [string, string]; action: [string, string] };
 
 const paths: Path[] = [
+  { href: '/research', title: ['Researcher', 'शोधकर्ता'], detail: ['Discuss rural livelihoods research, field learning and market access.', 'ग्रामीण आजीविका, क्षेत्रीय अध्ययन और बाज़ार तक पहुँच पर शोध करें।'], action: ['Explore research collaboration', 'शोध सहयोग देखें'] },
   { href: '/farmer/register', title: ['Farmer', 'किसान'], detail: ['Register with Bodhi Rural and explore farm services.', 'बोधी रूरल में पंजीकरण करें और कृषि सेवाएँ देखें।'], action: ['Register as a farmer', 'किसान पंजीकरण करें'] },
   { href: '/farmer-network#shg', title: ['Self-help group', 'स्वयं सहायता समूह'], detail: ['Ask about group training, aggregation and market access.', 'समूह प्रशिक्षण, उत्पाद संग्रह और बाज़ार तक पहुँच के बारे में पूछें।'], action: ['Explore group opportunities', 'समूह के अवसर देखें'] },
   { href: '/farmer-network#enterprise', title: ['Rural enterprise', 'ग्रामीण उद्यम'], detail: ['Explore sourcing, selling and practical business training.', 'खरीद, बिक्री और व्यावहारिक व्यवसाय प्रशिक्षण के अवसर देखें।'], action: ['Explore enterprise support', 'उद्यम सहायता देखें'] },
