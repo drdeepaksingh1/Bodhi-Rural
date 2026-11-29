@@ -22,6 +22,8 @@ type MarketplaceOrder = {
   payment_status: string;
   payment_method: string;
   delivery_method: string;
+  delivery_window_start: string | null;
+  delivery_window_end: string | null;
   customer_notes: string | null;
   total_amount: number;
   created_at: string;
@@ -108,7 +110,7 @@ export default function SellerOrdersPage() {
       const [marketResult, itemResult] = await Promise.all([
         supabase
           .from('marketplace_orders')
-          .select('id, order_number, order_status, payment_status, payment_method, delivery_method, customer_notes, total_amount, created_at')
+          .select('id, order_number, order_status, payment_status, payment_method, delivery_method, delivery_window_start, delivery_window_end, customer_notes, total_amount, created_at')
           .in('id', ids),
         supabase
           .from('marketplace_order_items')
@@ -424,6 +426,11 @@ const statuses = useMemo(() => orders.map((order) => order.status).filter((statu
                         ) : <p className="muted">Item details are not available for this order.</p>}
                       </div>
 
+                      {market?.delivery_window_start && market?.delivery_window_end && (
+                        <p className="text-sm font-semibold"><Copy en="Booked delivery window" hi="बुक किया गया डिलीवरी समय" />{' '}
+                          {new Date(market.delivery_window_start).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} – {new Date(market.delivery_window_end).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
+                        </p>
+                      )}
                       {market?.customer_notes && (
                         <div className="seller-note">
                           <strong><Copy en="Note for seller" hi="विक्रेता के लिए संदेश" /></strong>

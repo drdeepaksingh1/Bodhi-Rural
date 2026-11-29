@@ -12,6 +12,8 @@ type Order = {
   subtotal: number;
   discount_amount: number;
   delivery_charge: number;
+  delivery_window_start: string | null;
+  delivery_window_end: string | null;
   tax_amount: number;
   total_amount: number;
   payment_status: string;
@@ -84,7 +86,7 @@ export default function BodhiMartOrderReceiptPage() {
 
       const { data: orderRow, error: orderError } = await supabase
         .from('marketplace_orders')
-        .select('id, order_number, subtotal, discount_amount, delivery_charge, tax_amount, total_amount, payment_status, payment_method, order_status, delivery_method, delivery_address_snapshot, created_at')
+        .select('id, order_number, subtotal, discount_amount, delivery_charge, delivery_window_start, delivery_window_end, tax_amount, total_amount, payment_status, payment_method, order_status, delivery_method, delivery_address_snapshot, created_at')
         .eq('id', orderId)
         .eq('customer_user_id', user.id)
         .maybeSingle();
@@ -218,6 +220,12 @@ export default function BodhiMartOrderReceiptPage() {
                 </div>
               </section>
 
+              {order.delivery_window_start && order.delivery_window_end && (
+                <section className="rounded-xl border bg-white p-4">
+                  <h2 className="font-bold">Booked delivery window</h2>
+                  <p>{new Date(order.delivery_window_start).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} – {new Date(order.delivery_window_end).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST</p>
+                </section>
+              )}
               {order.order_status === 'DISPATCHED' && <BuyerDeliveryLocation key={order.id} orderId={order.id} />}
 
               {packages.length > 0 && (

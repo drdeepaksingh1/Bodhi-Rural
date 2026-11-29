@@ -18,6 +18,7 @@ type Address = {
   address_line1: string; address_line2: string | null; landmark: string | null;
   pincode: string | null; is_default: boolean;
 };
+type Slot = { id: string; starts_at: string; ends_at: string; fee: number };
 type Order = { order_id: string; order_number: string; total_amount: number; delivery_method: "STANDARD" | "PICKUP" };
 type AddressForm = {
   address_name: string; recipient_name: string; mobile: string; address_line1: string;
@@ -36,6 +37,10 @@ export default function BodhiMartCheckoutPage() {
   const [addressId, setAddressId] = useState("NEW");
   const [addressForm, setAddressForm] = useState<AddressForm>(blankAddress);
   const [deliveryMethod, setDeliveryMethod] = useState<"STANDARD" | "PICKUP">("STANDARD");
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [slotId, setSlotId] = useState('');
+  const [slotAddress, setSlotAddress] = useState('');
+  const [slotsUnavailable, setSlotsUnavailable] = useState(false);
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -123,7 +128,30 @@ export default function BodhiMartCheckoutPage() {
     const base = Number(item.product?.selling_price || 0) * Number(item.quantity);
     return sum + Math.round(base * Number(item.product?.tax_percent || 0)) / 100;
   }, 0), [items]);
-  const total = subtotal + tax;
+  const chosenSlot = slotAddress === addressId && deliveryMethod === 'STANDARD'
+    ? slots.find((slot) => slot.id === slotId)
+    : undefined;
+  const deliveryFee = Number(chosenSlot?.fee || 0);
+  const total = subtotal + tax + deliveryFee;
+
+  useEffect(() => {
+    if (deliveryMethod !== 'STANDARD' || addressId === 'NEW' || items.length === 0) return;
+    let current = true;
+    supabase.rpc('bodhimart_checkout_delivery_slots', { p_address: addressId }).then(({ data, error }) => {
+      if (!current) return;
+      setSlots(error ? [] : data ?? []);
+      setSlotsUnavailable(Boolean(error));
+      setSlotAddress(addressId);
+    });
+    return () => { current = false; };
+  }, [addressId, deliveryMethod, items]);
+
+  function slotLabel(slot: Slot) {
+    const start = new Date(slot.starts_at);
+    const end = new Date(slot.ends_at);
+    const date = { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' } as const;
+    return start.toLocaleString('en-IN', date) + ' – ' + end.toLocaleString('en-IN', date) + ' IST';
+  }
   const invalidItems = items.some((item) => {
     const product = item.product;
     if (!product || product.status !== "ACTIVE") return true;
@@ -179,12 +207,16 @@ export default function BodhiMartCheckoutPage() {
       }
 
       requestId.current ||= crypto.randomUUID();
-      const { data, error: orderError } = await supabase.rpc("place_marketplace_order", {
+      const commonParams = {
         p_checkout_request_id: requestId.current,
         p_delivery_address_id: selectedAddress,
-        p_delivery_method: deliveryMethod,
         p_customer_notes: notes.trim() || null,
-      });
+      };
+      const { data, error: orderError } = chosenSlot
+        ? await supabase.rpc('bodhimart_place_scheduled_order', {
+          ...commonParams, p_slot: chosenSlot.id, p_expected_fee: Number(chosenSlot.fee),
+        })
+        : await supabase.rpc('place_marketplace_order', { ...commonParams, p_delivery_method: deliveryMethod });
       if (orderError) throw orderError;
       const result = Array.isArray(data) ? data[0] : data;
       if (!result?.order_id || !result?.order_number) throw new Error("Order confirmation was not returned.");
@@ -250,10 +282,10 @@ export default function BodhiMartCheckoutPage() {
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label className="flex cursor-pointer gap-3 rounded-xl border p-4">
                   <input type="radio" name="delivery" checked={deliveryMethod === "STANDARD"} onChange={() => setDeliveryMethod("STANDARD")} />
-                  <span><strong><Copy en="Standard delivery" hi="सामान्य डिलीवरी" /></strong><small className="mt-1 block text-gray-500"><Copy en="Pay the seller when the order is delivered. Current delivery charge: ₹0." hi="ऑर्डर मिलने पर विक्रेता को भुगतान करें। वर्तमान डिलीवरी शुल्क ₹0 है।" /></small></span>
+                  <span><strong><Copy en="Standard delivery" hi="सामान्य डिलीवरी" /></strong><small className="mt-1 block text-gray-500"><Copy en="Pay the seller when the order is delivered. Standard delivery charge: ₹0. Scheduled windows may have a fee." hi="ऑर्डर मिलने पर विक्रेता को भुगतान करें। सामान्य डिलीवरी शुल्क ₹0 है। तय समय की डिलीवरी पर शुल्क लग सकता है।" /></small></span>
                 </label>
                 <label className="flex cursor-pointer gap-3 rounded-xl border p-4">
-                  <input type="radio" name="delivery" checked={deliveryMethod === "PICKUP"} onChange={() => setDeliveryMethod("PICKUP")} />
+                  <input type="radio" name="delivery" checked={deliveryMethod === "PICKUP"} onChange={() => { setDeliveryMethod("PICKUP"); setSlotId(""); }} />
                   <span><strong><Copy en="Pickup" hi="खुद ले जाएँ" /></strong><small className="mt-1 block text-gray-500"><Copy en="Pay the seller when you collect the order." hi="ऑर्डर लेते समय विक्रेता को भुगतान करें।" /></small></span>
                 </label>
               </div>
@@ -266,7 +298,7 @@ export default function BodhiMartCheckoutPage() {
                 </div>
               {addresses.length > 0 && <label className="mt-4 block text-sm font-medium">
                 <Copy en="Saved address" hi="सहेजा गया पता" />
-                <select value={addressId} onChange={(event) => setAddressId(event.target.value)} className="mt-1 w-full rounded-lg border px-3 py-3">
+                <select value={addressId} onChange={(event) => { setAddressId(event.target.value); setSlotId(""); }} className="mt-1 w-full rounded-lg border px-3 py-3">
                   {addresses.map((item) => <option key={item.id} value={item.id}>{(item.address_name || item.recipient_name) + " — " + item.address_line1}</option>)}
                   <option value="NEW"><Copy en="Add a new address" hi="नया पता जोड़ें" /></option>
                 </select>
@@ -286,6 +318,20 @@ export default function BodhiMartCheckoutPage() {
               </div>}
             </div>}
 
+            {deliveryMethod === 'STANDARD' && slotAddress === addressId && slots.length > 0 && (
+              <div className="rounded-2xl bg-white p-6 shadow-sm">
+                <label className="block font-semibold" htmlFor="delivery-window"><Copy en="Delivery window" hi="डिलीवरी का समय" /></label>
+                <select id="delivery-window" value={chosenSlot?.id ?? ''} onChange={(event) => setSlotId(event.target.value)} className="mt-2 w-full rounded-lg border px-3 py-3">
+                  <option value=""><Copy en="Standard delivery" hi="सामान्य डिलीवरी" /></option>
+                  {slots.map((slot) => <option key={slot.id} value={slot.id}>{slotLabel(slot)} · {money(Number(slot.fee))}</option>)}
+                </select>
+                <p className="text-sm text-gray-600"><Copy en="A window is booked when the order is placed. Only matching saved addresses are eligible." hi="ऑर्डर देने पर समय तय होगा। केवल मिलान करने वाले सहेजे गए पते पात्र हैं।" /></p>
+              </div>
+            )}
+            {deliveryMethod === 'STANDARD' && addressId !== 'NEW' && slotAddress === addressId && slotsUnavailable && (
+              <p role="status"><Copy en="Scheduled windows are temporarily unavailable." hi="तय समय की डिलीवरी अभी उपलब्ध नहीं है।" /></p>
+            )}
+
             <label className="block rounded-2xl bg-white p-6 text-sm font-semibold shadow-sm">Notes for seller (optional)
               <textarea maxLength={500} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-2 w-full rounded-lg border px-3 py-3 font-normal" />
             </label>
@@ -300,7 +346,7 @@ export default function BodhiMartCheckoutPage() {
               </div>)}
               <div className="flex justify-between border-t pt-3 text-sm"><span><Copy en="Subtotal" hi="उप-योग" /></span><span>{money(subtotal)}</span></div>
               <div className="flex justify-between text-sm"><span><Copy en="Tax" hi="कर" /></span><span>{money(tax)}</span></div>
-              <div className="flex justify-between text-sm"><span><Copy en="Delivery" hi="डिलीवरी" /></span><span>{money(0)}</span></div>
+              <div className="flex justify-between text-sm"><span><Copy en="Delivery" hi="डिलीवरी" /></span><span>{money(deliveryFee)}</span></div>
               <div className="flex justify-between border-t pt-3 text-lg font-bold"><span><Copy en="Total" hi="कुल" /></span><span className="text-green-800">{money(total)}</span></div>
             </div>
             <p className="mt-4 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
