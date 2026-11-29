@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+export const MAX_ADDITIONAL_PRODUCT_PHOTOS = 7;
+
 const PHOTO_BUCKET = 'bodhimart-product-images';
 
 const EXTENSION_BY_TYPE: Record<string, string> = {
@@ -26,6 +28,29 @@ export function marketplaceProductPhotoPathFromUrl(
   }
 }
 
+async function compressMarketplacePhoto(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const size = Math.min(1200, Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(size / bitmap.width, size / bitmap.height);
+    const width = bitmap.width * scale;
+    const height = bitmap.height * scale;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Photo processing is unavailable in this browser.');
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, size, size);
+    context.drawImage(bitmap, (size - width) / 2, (size - height) / 2, width, height);
+    const result = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.84));
+    if (!result || result.type !== 'image/webp') throw new Error('This browser could not convert the photo to WebP.');
+    return result;
+  } finally {
+    bitmap.close();
+  }
+}
+
 export async function uploadMarketplaceProductPhoto(
   supabase: SupabaseClient,
   userId: string,
@@ -41,12 +66,13 @@ export async function uploadMarketplaceProductPhoto(
     throw new Error('Product photos must be 5 MB or smaller.');
   }
 
-  const path = `${userId}/${crypto.randomUUID()}.${extension}`;
+  const photo = await compressMarketplacePhoto(file);
+  const path = `${userId}/${crypto.randomUUID()}.webp`;
   const { data, error } = await supabase.storage
     .from(PHOTO_BUCKET)
-    .upload(path, file, {
+    .upload(path, photo, {
       cacheControl: '3600',
-      contentType: file.type,
+      contentType: photo.type,
       upsert: false,
     });
 

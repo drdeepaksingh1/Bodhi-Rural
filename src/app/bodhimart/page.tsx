@@ -1,4 +1,3 @@
-import { publicMarketplace } from '../../lib/marketplace-public';
 import { Copy } from './language';
 import ShopProducts from './ShopProducts';
 import type { Metadata } from "next";
@@ -106,32 +105,55 @@ const categories = [
 
 export const revalidate = 300;
 
-async function getListedCategories() {
-  const client = publicMarketplace();
-  if (!client) return null;
-
-  const [categoryResult, productResult] = await Promise.all([
-    client.from('marketplace_categories').select('id,slug,parent_id'),
-    client.from('marketplace_public_products').select('category_id').eq('status', 'ACTIVE'),
-  ]);
-  if (categoryResult.error || productResult.error) return null;
-
-  const byId = new Map((categoryResult.data ?? []).map((category) => [category.id, category]));
-  const slugs = new Set<string>();
-  for (const product of productResult.data ?? []) {
-    const visited = new Set<string>();
-    let category = byId.get(product.category_id);
-    while (category && !visited.has(category.id)) {
-      visited.add(category.id);
-      slugs.add(category.slug);
-      category = byId.get(category.parent_id);
-    }
+const departments = [
+  {
+    "slug": "seeds",
+    "en": "Agriculture",
+    "hi": "कृषि"
+  },
+  {
+    "slug": "poultry",
+    "en": "Poultry",
+    "hi": "मुर्गीपालन"
+  },
+  {
+    "slug": "dairy",
+    "en": "Dairy",
+    "hi": "डेयरी"
+  },
+  {
+    "slug": "fisheries",
+    "en": "Fisheries",
+    "hi": "मत्स्य पालन"
+  },
+  {
+    "slug": "livestock",
+    "en": "Livestock",
+    "hi": "पशुपालन"
+  },
+  {
+    "slug": "equipment",
+    "en": "Farm Equipment",
+    "hi": "कृषि उपकरण"
+  },
+  {
+    "slug": "food-products",
+    "en": "Food Products",
+    "hi": "खाद्य उत्पाद"
+  },
+  {
+    "slug": "shg-marketplace",
+    "en": "SHG Marketplace",
+    "hi": "स्वयं सहायता समूह बाज़ार"
+  },
+  {
+    "slug": "rural-services",
+    "en": "Rural Services",
+    "hi": "ग्रामीण सेवाएँ"
   }
-  return slugs;
-}
+];
 
-export default async function BodhiMartPage() {
-  const listedCategories = await getListedCategories();
+export default function BodhiMartPage() {
   return (
     <main className="bg-[#f5f4eb] text-[#173b2b]">
       <section className={`${printStyles.hero} bg-[#173e2e] text-white`}>
@@ -149,12 +171,16 @@ export default async function BodhiMartPage() {
               className="min-w-0 flex-1 bg-white px-1 py-2" placeholder="Search rice, seeds, notebooks…" />
             <button className="min-h-11 rounded-xl bg-[#f5c65a] px-3 font-semibold"><Copy en="Search" hi="खोजें" /></button>
           </form>
-          <nav aria-label="Shop by category" className="mt-4 flex gap-3 overflow-x-auto pb-2">
-            {categories.filter(({ href }) => !listedCategories || listedCategories.has(href.split("=")[1])).map(({ name, hindi, href, icon: Icon, color }) => (
-              <Link key={href} href={href} className="flex w-24 shrink-0 flex-col items-center gap-2 rounded-xl px-1 py-2 text-center text-xs font-semibold hover:bg-white/10">
-                <span className={`rounded-2xl p-2.5 ${color}`}><Icon size={22} aria-hidden="true" /></span>
-                <Copy en={name} hi={hindi.name} />
+          <nav aria-label="Shop by category" className="mt-4 flex gap-2 overflow-x-auto pb-3 md:[display:grid] md:grid-cols-3 lg:grid-cols-5">
+            {departments.map(({ slug, en, hi }) => (
+              <Link key={slug} href={'/bodhimart/products?category=' + slug} className="flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-white/35 px-3 py-2 text-center text-sm font-semibold hover:bg-white/10">
+                <Copy en={en} hi={hi} />
               </Link>
+            ))}
+          </nav>
+          <nav aria-label="Other shopping categories" className="flex flex-wrap gap-x-4 gap-y-2 pb-3 text-sm underline underline-offset-4">
+            {categories.filter(({ href }) => !href.endsWith('=seeds') && !href.endsWith('=poultry')).map(({ name, hindi, href }) => (
+              <Link key={href} href={href}><Copy en={name} hi={hindi.name} /></Link>
             ))}
           </nav>
           <p className="text-xs text-white/80"><Copy en="Stock varies by category." hi="उपलब्धता श्रेणी के अनुसार बदलती है।" /></p>

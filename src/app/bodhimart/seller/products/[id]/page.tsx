@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { createClient } from '../../../../../lib/supabase/client';
 import {
+  MAX_ADDITIONAL_PRODUCT_PHOTOS,
   marketplaceProductPhotoPathFromUrl,
   removeMarketplaceProductPhotos,
   uploadMarketplaceProductPhoto,
@@ -326,8 +327,8 @@ export default function EditProductPage() {
     setError('');
     const files = Array.from(fileList || []);
 
-    if (galleryUrls.length + files.length > 4) {
-      setError('A product can have up to four additional photos. Remove an existing photo first.');
+    if (galleryUrls.length + files.length > MAX_ADDITIONAL_PRODUCT_PHOTOS) {
+      setError('A product can have up to seven additional photos. Remove an existing photo first.');
       setGalleryFiles([]);
       setGalleryPreviewUrls([]);
       setGalleryInputKey((current) => current + 1);
@@ -390,8 +391,8 @@ export default function EditProductPage() {
       catch { return 'Please enter a valid product or reference URL.'; }
     }
 
-    if (galleryUrls.length + galleryFiles.length > 4) {
-      return 'A product can have up to four additional photos.';
+    if (galleryUrls.length + galleryFiles.length > MAX_ADDITIONAL_PRODUCT_PHOTOS) {
+      return 'A product can have up to seven additional photos.';
     }
 
     const mrp = Number(form.mrp);
@@ -977,7 +978,7 @@ export default function EditProductPage() {
               )}
             </Field>
 
-            <Field label={`More product photos (${galleryUrls.length}/4)`}>
+            <Field label={`More product photos (${galleryUrls.length}/${MAX_ADDITIONAL_PRODUCT_PHOTOS})`}>
               <input
                 key={galleryInputKey}
                 type="file"
@@ -989,7 +990,7 @@ export default function EditProductPage() {
                 style={inputStyle}
               />
               <p style={{ margin: '6px 0 0', color: '#6b7280', fontSize: 12 }}>
-                Add up to four extra JPG, PNG, or WebP photos. Each can be up to 5 MB.
+                Add up to seven extra JPG, PNG, or WebP photos. Each can be up to 5 MB.
               </p>
               {(galleryUrls.length > 0 || galleryPreviewUrls.length > 0) && (
                 <div className="mt-3 flex flex-wrap gap-3">
