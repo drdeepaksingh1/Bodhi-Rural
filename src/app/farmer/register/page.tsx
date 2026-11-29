@@ -1,6 +1,8 @@
 'use client';
 
 import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { Copy } from '../../bodhimart/language';
 import { createClient } from '../../../lib/supabase/client';
 
 type Location = {
@@ -38,7 +40,8 @@ export default function FarmerRegisterPage() {
   const [shedAvailable, setShedAvailable] = useState(false);
   const [shedCapacity, setShedCapacity] = useState('');
 
-  const [aadhaarNumber, setAadhaarNumber] = useState('');
+  const [identityMethod, setIdentityMethod] = useState<'alternative' | 'aadhaar_follow_up'>('alternative');
+  const [aadhaarConsent, setAadhaarConsent] = useState(false);
   const [bankAccountName, setBankAccountName] = useState('');
   const [bankName, setBankName] = useState('');
   const [bankBranch, setBankBranch] = useState('');
@@ -46,7 +49,6 @@ export default function FarmerRegisterPage() {
   const [ifscCode, setIfscCode] = useState('');
 
   const [farmerPhoto, setFarmerPhoto] = useState<File | null>(null);
-  const [aadhaarDocument, setAadhaarDocument] = useState<File | null>(null);
   const [bankPassbook, setBankPassbook] = useState<File | null>(null);
 
   const [loading, setLoading] = useState(false);
@@ -207,10 +209,6 @@ export default function FarmerRegisterPage() {
     setFarmerPhoto(event.target.files?.[0] || null);
   }
 
-  function handleAadhaarChange(event: ChangeEvent<HTMLInputElement>) {
-    setAadhaarDocument(event.target.files?.[0] || null);
-  }
-
   function handlePassbookChange(event: ChangeEvent<HTMLInputElement>) {
     setBankPassbook(event.target.files?.[0] || null);
   }
@@ -278,10 +276,8 @@ export default function FarmerRegisterPage() {
         );
       }
 
-      if (!aadhaarNumber || aadhaarNumber.length !== 12) {
-        throw new Error(
-          'Please enter a valid 12-digit Aadhaar number.'
-        );
+      if (identityMethod === 'aadhaar_follow_up' && !aadhaarConsent) {
+        throw new Error('Please consent to Aadhaar follow-up or choose another identity option.');
       }
 
       if (!bankAccountNumber || !ifscCode) {
@@ -294,10 +290,6 @@ export default function FarmerRegisterPage() {
         throw new Error('Farmer photo is required.');
       }
 
-      if (!aadhaarDocument) {
-        throw new Error('Aadhaar document is required.');
-      }
-
       if (!bankPassbook) {
         throw new Error('Bank passbook is required.');
       }
@@ -306,12 +298,6 @@ export default function FarmerRegisterPage() {
       const farmerPhotoUrl = await uploadFile(
         'farmer-photos',
         farmerPhoto,
-        user.id
-      );
-
-      const aadhaarDocumentUrl = await uploadFile(
-        'farmer-aadhaar',
-        aadhaarDocument,
         user.id
       );
 
@@ -351,8 +337,8 @@ export default function FarmerRegisterPage() {
             ? Number(shedCapacity)
             : null,
 
-          aadhaar_number: aadhaarNumber,
-          aadhaar_document_url: aadhaarDocumentUrl,
+          identity_verification_method: identityMethod,
+          identity_consent_version: aadhaarConsent ? 'farmer-identity-follow-up-v1' : null,
 
           bank_account_name: bankAccountName,
           bank_name: bankName,
@@ -388,7 +374,8 @@ export default function FarmerRegisterPage() {
       setShedAvailable(false);
       setShedCapacity('');
 
-      setAadhaarNumber('');
+      setIdentityMethod('alternative');
+      setAadhaarConsent(false);
       setBankAccountName('');
       setBankName('');
       setBankBranch('');
@@ -396,7 +383,6 @@ export default function FarmerRegisterPage() {
       setIfscCode('');
 
       setFarmerPhoto(null);
-      setAadhaarDocument(null);
       setBankPassbook(null);
 
     } catch (err) {
@@ -668,28 +654,27 @@ export default function FarmerRegisterPage() {
             />
           )}
 
-          <h2>4. KYC</h2>
-
-          <input
-            placeholder="12-digit Aadhaar Number *"
-            maxLength={12}
-            value={aadhaarNumber}
-            onChange={(e) =>
-              setAadhaarNumber(
-                e.target.value.replace(/\D/g, '')
-              )
-            }
-            required
-          />
-
-          <label>Aadhaar Document *</label>
-
-          <input
-            type="file"
-            accept="image/*,.pdf"
-            onChange={handleAadhaarChange}
-            required
-          />
+          <fieldset className="space-y-3 rounded-lg border border-slate-300 p-4">
+            <legend className="px-2 font-semibold"><Copy en="4. Identity verification" hi="4. पहचान सत्यापन" /></legend>
+            <p><Copy en="You can submit this application without Aadhaar. Bodhi Rural Livelihood & Agri Private Limited uses your selection to arrange identity verification for this farmer application." hi="आप आधार के बिना आवेदन जमा कर सकते हैं। बोधी रूरल लाइवलीहुड एंड एग्री प्राइवेट लिमिटेड आपके चयन का उपयोग इस किसान आवेदन के पहचान सत्यापन की व्यवस्था के लिए करता है।" /></p>
+            <label className="block">
+              <Copy en="Verification preference" hi="सत्यापन का विकल्प" />
+              <select value={identityMethod} onChange={(event) => {
+                setIdentityMethod(event.target.value === 'aadhaar_follow_up' ? 'aadhaar_follow_up' : 'alternative');
+                setAadhaarConsent(false);
+              }}>
+                <option value="alternative"><Copy en="Ask about another identity document" hi="किसी अन्य पहचान दस्तावेज़ के बारे में पूछें" /></option>
+                <option value="aadhaar_follow_up"><Copy en="Ask about Aadhaar verification" hi="आधार सत्यापन के बारे में पूछें" /></option>
+              </select>
+            </label>
+            {identityMethod === 'aadhaar_follow_up' && (
+              <label className="flex items-start gap-3">
+                <input type="checkbox" checked={aadhaarConsent} onChange={(event) => setAadhaarConsent(event.target.checked)} required className="mt-1 !w-auto shrink-0" />
+                <Copy en="I agree that Bodhi Rural Livelihood & Agri Private Limited may record my preference and contact me about Aadhaar verification of my identity for this farmer application only." hi="मैं सहमत हूँ कि बोधी रूरल लाइवलीहुड एंड एग्री प्राइवेट लिमिटेड मेरी पसंद दर्ज कर सकता है और केवल इस किसान आवेदन के लिए आधार से पहचान सत्यापन के बारे में मुझसे संपर्क कर सकता है।" />
+              </label>
+            )}
+            <p className="text-sm"><Copy en="This form does not collect your Aadhaar number, card or biometrics. For help or to withdraw this request, contact ceo@brlps.co.in." hi="यह फ़ॉर्म आपका आधार नंबर, कार्ड या बायोमेट्रिक जानकारी नहीं लेता। सहायता या यह अनुरोध वापस लेने के लिए ceo@brlps.co.in पर संपर्क करें।" /> <Link className="underline" href="/privacy-policy"><Copy en="Privacy Policy" hi="गोपनीयता नीति" /></Link></p>
+          </fieldset>
 
           <h2>5. Bank Details</h2>
 

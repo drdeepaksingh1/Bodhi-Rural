@@ -170,7 +170,8 @@ export default async function FarmerApplicationsPage({
       bank_account_number,
       ifsc_code,
       farmer_photo_url,
-      aadhaar_document_url,
+      identity_verification_method,
+      identity_consented_at,
       bank_passbook_url,
       status,
       farmer_id,
@@ -428,6 +429,11 @@ export default async function FarmerApplicationsPage({
                             {application.mobile}
                           </div>
 
+                          {application.identity_verification_method && <p className="text-sm text-slate-600">
+                            Identity follow-up: {application.identity_verification_method === 'aadhaar_follow_up'
+                              ? 'Aadhaar requested. Confirm consent before verification.'
+                              : 'Discuss another identity document.'}
+                          </p>}
                           <div>
                             <span className="font-medium">
                               Father/Husband:
