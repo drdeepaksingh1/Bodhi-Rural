@@ -3,13 +3,12 @@
 import { ProductCardSummary } from '../ProductCardSummary';
 
 import { Copy, useBodhiMartLanguage } from '../language';
-import Image from "next/image";
+import ProductPhoto from "../ProductPhoto";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase/client";
 
-const marketplacePhotoLoader = ({ src }: { src: string }) => src;
 
 type Product = {
   id: string;
@@ -948,13 +947,11 @@ export default function BodhiMartProductsPage() {
                           </span>
                         </div>
                         {product.image_url && (
-                          <Image
+                          <ProductPhoto
                             src={product.image_url}
                             alt={product.name}
                             fill
                             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw"
-                            loader={marketplacePhotoLoader}
-                            unoptimized
                             loading="lazy"
                             className="absolute inset-0 h-full w-full bg-white object-contain p-3 transition duration-300 group-hover/image:scale-[1.03]"
                             onError={(event) => {

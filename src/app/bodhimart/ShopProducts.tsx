@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import ProductPhoto from './ProductPhoto';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Package } from 'lucide-react';
@@ -10,7 +10,6 @@ import { ProductCardSummary } from './ProductCardSummary';
 
 type Listing = { product_id: string; name: string; image_url: string | null; selling_price: number; unit: string | null; weight: number | null; brand: string | null };
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
-const photoLoader = ({ src }: { src: string }) => src;
 
 export default function ShopProducts() {
   const client = useMemo(() => createClient(), []);
@@ -64,7 +63,7 @@ export default function ShopProducts() {
                 className="block h-full overflow-hidden rounded-xl border border-[#e2e8dd] bg-white shadow-sm">
                 <div className="relative flex h-24 items-center justify-center sm:h-44 bg-[#edf2e8]">
                   <Package size={28} aria-hidden="true" />
-                  {item.image_url?.startsWith('https://') && <Image src={item.image_url} loader={photoLoader} unoptimized
+                  {item.image_url?.startsWith('https://') && <ProductPhoto src={item.image_url}
                     alt="" fill sizes="(max-width: 1024px) 50vw, 25vw" className="bg-white object-contain p-2"
                     onError={(event) => { event.currentTarget.hidden = true; }} />}
                 </div>

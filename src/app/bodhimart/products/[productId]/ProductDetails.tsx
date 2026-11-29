@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import ProductPhoto from '../../ProductPhoto';
 import Link from 'next/link';
 import { Share2 } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
@@ -8,7 +8,6 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } fro
 import ProductRating from '../../ProductRating';
 import { createClient } from '../../../../lib/supabase/client';
 
-const marketplacePhotoLoader = ({ src }: { src: string }) => src;
 
 type Product = {
   id: string;
@@ -505,14 +504,12 @@ export default function ProductDetailsPage() {
               <div className="flex flex-col bg-[radial-gradient(circle_at_50%_40%,#fffdf5_0%,#f3f7ed_62%,#e7efe4_100%)]">
                 <div className="relative flex min-h-[340px] flex-1 items-center justify-center overflow-hidden p-6 sm:min-h-[480px] sm:p-10">
                   {selectedImageUrl ? (
-                    <Image
+                    <ProductPhoto
                       key={selectedImageUrl}
                       src={selectedImageUrl}
                       alt={product.name}
                       fill
                       sizes="(max-width: 1024px) 100vw, 52vw"
-                      loader={marketplacePhotoLoader}
-                      unoptimized
                       priority
                       className="bg-white object-contain p-6"
                       onError={(event) => {
@@ -544,7 +541,7 @@ export default function ProductDetailsPage() {
                       aria-pressed={selectedImageUrl === url}
                       className={`relative h-20 w-20 overflow-hidden rounded-xl border-2 bg-gray-50 p-1 transition focus:outline-none focus:ring-2 focus:ring-green-700 ${selectedImageUrl === url ? 'border-green-700' : 'border-gray-200 hover:border-green-400'}`}
                     >
-                      <Image src={url} alt={`${product.name} photo ${index + 1}`} fill sizes="80px" loader={marketplacePhotoLoader} unoptimized className="object-contain p-1" />
+                      <ProductPhoto src={url} alt={`${product.name} photo ${index + 1}`} fill sizes="80px" className="object-contain p-1" />
                     </button>
                   ))}
                   <span className="self-center text-xs text-gray-500">{productImages.length} product photos</span>
