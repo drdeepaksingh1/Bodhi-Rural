@@ -24,9 +24,11 @@ async function createSlot(form: FormData) {
     redirect(route + '?result=failed');
   }
   const supabase = await createClient();
-  const { error } = await supabase.rpc('bodhimart_create_delivery_slot', {
-    p_seller: seller, p_pincode: pin, p_start: start + ':00+05:30', p_end: end + ':00+05:30', p_capacity: capacity, p_fee: fee,
-  });
+  const common = { p_seller: seller, p_pincode: pin, p_start: start + ':00+05:30', p_end: end + ':00+05:30', p_capacity: capacity, p_fee: fee };
+  const minutes = Number(form.get('quick_minutes') || 0);
+  const { error } = minutes
+    ? await supabase.rpc('bodhimart_create_quick_delivery_slot', { ...common, p_minutes: minutes, p_radius: Number(form.get('quick_radius')) })
+    : await supabase.rpc('bodhimart_create_delivery_slot', common);
   redirect(route + (error ? '?result=failed' : '?result=saved'));
 }
 
@@ -53,7 +55,7 @@ export default async function DeliverySlots({ searchParams }: { searchParams: Pr
 
   return <main className="mx-auto max-w-4xl space-y-5 px-5 py-10">
     <Link href="/bodhimart/admin/delivery" className="font-semibold underline">Back to dispatch</Link>
-    <h1 className="text-3xl font-bold">Scheduled delivery windows</h1>
+    <h1 className="text-3xl font-bold">Delivery windows</h1>
     {error || !options ? <p role="status">An active super administrator account is required to manage delivery windows.</p> : <>
       <p>Open a window only after confirming seller readiness and delivery capacity for the PIN code. Closing stops new bookings. Existing orders keep their booked window.</p>
       {result && <p role="status">{result === 'saved' ? 'Window opened.' : result === 'closed' ? 'Window closed.' : 'Could not save the window. Check the seller, dates, PIN and fee.'}</p>}
@@ -65,6 +67,12 @@ export default async function DeliverySlots({ searchParams }: { searchParams: Pr
         <label className="block">End (IST)<input name="end" type="datetime-local" required /></label>
         <label className="block">Order capacity<input name="capacity" type="number" min="1" max="100" required /></label>
         <label className="block">Fee in rupees<input name="fee" type="number" min="0" max="5000" step="0.01" required /></label>
+        <label className="block">Delivery mode<select name="quick_minutes" defaultValue="0">
+          <option value="0">Scheduled</option>
+          {[15,30,60,90,120].map((n) => <option value={n} key={n}>Quick · {n} minutes</option>)}
+        </select></label>
+        <label className="block">Quick radius in km<input type="number" name="quick_radius" min="0.1" max="10" step="0.1" defaultValue="1" /></label>
+        <p className="text-sm">Quick windows also require approved seller GPS and an active delivery partner.</p>
         <button className="min-h-11 rounded-lg bg-green-800 px-4 font-semibold text-white">Open window</button>
       </form>
       <h2 className="text-xl font-bold">Upcoming windows</h2>

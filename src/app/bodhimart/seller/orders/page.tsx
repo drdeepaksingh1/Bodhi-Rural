@@ -141,6 +141,30 @@ export default function SellerOrdersPage() {
     }
   }
 
+  async function rejectOrder(orderId: string) {
+    const reason = window.prompt('Why are you rejecting this order? This cancels the whole unpaid order if no seller has accepted it.');
+    if (reason === null) return;
+    if (reason.trim().length < 3 || reason.trim().length > 300) {
+      setActionMessage('Enter a reason between 3 and 300 characters.');
+      return;
+    }
+    setUpdatingOrderId(orderId);
+    setActionMessage('');
+    try {
+      const { error } = await supabase.rpc('seller_reject_marketplace_order', { p_seller_order_id: orderId, p_reason: reason.trim() });
+      if (error) {
+        setActionMessage('The order could not be rejected. Only unpaid orders that no seller has accepted can be rejected here.');
+        return;
+      }
+      setActionMessage('Order rejected. Stock was restored and the buyer was notified.');
+      await loadOrders();
+    } catch {
+      setActionMessage('Unable to confirm rejection. Refresh the order before trying again.');
+    } finally {
+      setUpdatingOrderId('');
+    }
+  }
+
   async function advanceOrder(orderId: string, currentStatus: string) {
     setUpdatingOrderId(orderId);
     setActionMessage('');
@@ -356,6 +380,13 @@ const statuses = useMemo(() => orders.map((order) => order.status).filter((statu
                               disabled={updatingOrderId === order.id}
                             >
                               {updatingOrderId === order.id ? 'Saving…' : order.status === 'PLACED' ? 'Accept order' : order.status === 'ACCEPTED' ? 'Start preparing' : 'Mark packed'}
+                            </button>
+                          )}
+                          {order.status === 'PLACED' && (
+                            <button type="button" disabled={updatingOrderId === order.id}
+                              onClick={() => void rejectOrder(order.id)}
+                              className="min-h-11 rounded-lg border border-red-700 px-3 font-semibold text-red-800 disabled:opacity-50">
+                              <Copy en="Reject order" hi="ऑर्डर अस्वीकार करें" />
                             </button>
                           )}
                           {order.status === 'PACKED' && (
