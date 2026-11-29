@@ -75,6 +75,26 @@ const principles = [
 export default function RuralNetworkPage() {
   return (
     <main className="rural-network-page">
+      <section aria-labelledby="join-network-title" className="mx-auto max-w-6xl space-y-4 px-4 py-8 text-[#14532d] sm:px-8">
+        <h2 id="join-network-title" className="text-2xl font-bold"><Copy en="Join the rural network" hi="ग्रामीण नेटवर्क से जुड़ें" /></h2>
+        <div className="[display:grid] gap-4 sm:grid-cols-3">
+          <article className="rounded-lg border border-[#dce2d7] bg-[#faf8f2] p-4">
+            <h3 className="font-bold"><Copy en="Farmers" hi="किसान" /></h3>
+            <p className="my-2"><Copy en="Register your interest in farm services and training." hi="कृषि सेवाओं और प्रशिक्षण के लिए अपनी रुचि दर्ज करें।" /></p>
+            <Link className="font-semibold underline" href="/farmer/register"><Copy en="Register as a farmer" hi="किसान पंजीकरण करें" /></Link>
+          </article>
+          <article id="shg" className="scroll-mt-4 rounded-lg border border-[#dce2d7] bg-[#faf8f2] p-4">
+            <h3 className="font-bold"><Copy en="Self-help groups" hi="स्वयं सहायता समूह" /></h3>
+            <p className="my-2"><Copy en="Tell us your group name, district and the support you need." hi="अपने समूह का नाम, जिला और ज़रूरी सहायता बताएँ।" /></p>
+            <a className="font-semibold underline" href="mailto:ceo@brlps.co.in?subject=Bodhi%20Rural%20SHG%20enquiry"><Copy en="Email a group enquiry" hi="समूह की पूछताछ ईमेल करें" /></a>
+          </article>
+          <article id="enterprise" className="scroll-mt-4 rounded-lg border border-[#dce2d7] bg-[#faf8f2] p-4">
+            <h3 className="font-bold"><Copy en="Rural enterprises" hi="ग्रामीण उद्यम" /></h3>
+            <p className="my-2"><Copy en="Ask about product sourcing, packaging or market access." hi="उत्पाद खरीद, पैकेजिंग या बाज़ार तक पहुँच के बारे में पूछें।" /></p>
+            <Link className="font-semibold underline" href="/bodhimart/business-enquiry?type=supplier"><Copy en="Open the supplier enquiry" hi="आपूर्तिकर्ता पूछताछ खोलें" /></Link>
+          </article>
+        </div>
+      </section>
       <style>{`
         .rural-network-page {
           --rn-ink: #18382b;

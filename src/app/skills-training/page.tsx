@@ -4,7 +4,7 @@ import { CalendarDays, ExternalLink, GraduationCap, PlayCircle, Video } from 'lu
 import { createClient } from '../../lib/supabase/server';
 
 export const metadata = {
-  title: 'Skills & Training | Bodhi Rural',
+  title: 'Skills & Training',
   description: 'Practical learning resources and online training sessions for farmers and rural enterprises.',
 };
 

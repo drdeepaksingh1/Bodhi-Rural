@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Copy } from '../bodhimart/language';
 
 export const metadata: Metadata = {
-  title: 'Success Stories | Bodhi Rural',
+  title: 'Success Stories',
   description: 'Stories from farmers, women’s self-help groups and rural enterprises supported by Bodhi Rural.',
   alternates: { canonical: '/success-stories' },
 };
