@@ -58,6 +58,9 @@ export default function SiteHeader() {
     : [
         { href: '/about', en: 'Company', hi: 'कंपनी' },
         { href: '/#businesses', en: 'Businesses', hi: 'व्यवसाय' },
+        { href: '/skills-training', en: 'Training', hi: 'प्रशिक्षण' },
+        { href: '/success-stories', en: 'Success Stories', hi: 'सफलता की कहानियाँ' },
+        { href: '/partnerships', en: 'Partnerships', hi: 'साझेदारियाँ' },
         { href: '/projects', en: 'Projects', hi: 'परियोजनाएँ' },
         { href: '/bodhimart', en: 'Marketplace', hi: 'बाज़ार' },
         { href: '/contact', en: 'Contact', hi: 'संपर्क' },
@@ -115,6 +118,7 @@ export default function SiteHeader() {
           alignItems: 'center',
           justifyContent: 'space-between',
           width: '100%',
+          maxWidth: isBodhiMartPage ? undefined : '1304px',
           minHeight: '82px',
           gap: '20px',
         }}
@@ -149,7 +153,7 @@ export default function SiteHeader() {
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '12px',
+            gap: isBodhiMartPage ? '12px' : '4px',
           }}
         >
           {navigation.map(({ href, en, hi }) => (
