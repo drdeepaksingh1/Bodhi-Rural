@@ -72,7 +72,9 @@ export default function Page() {
               <ul className="mt-2 space-y-2 underline">
                 <li><Link href="/bodhimart/business-enquiry">Bulk purchase</Link></li>
                 <li><Link href="/bodhimart/business-enquiry?type=supplier">Supplier enquiries</Link></li>
-                <li><a href="mailto:ceo@brlps.co.in?subject=Bodhi%20Rural%20partnership">Partnerships</a></li>
+                <li><Link href="/partnerships"><Copy en="Partnerships" hi="साझेदारियाँ" /></Link></li>
+                <li><Link href="/investors"><Copy en="Investor enquiries" hi="निवेशक पूछताछ" /></Link></li>
+                <li><Link href="/farmer-network#join-network-title"><Copy en="Farmer and SHG help" hi="किसान और समूह सहायता" /></Link></li>
                 <li><Link href="/bodhimart/help#support">Order support</Link></li>
               </ul>
               Company information, collaboration opportunities and our work

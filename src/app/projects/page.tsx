@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Projects & Partnerships | Bodhi Rural',
+  title: 'Projects & Partnerships',
   description:
     'Explore Bodhi Rural’s focus areas and partnership approach across agriculture, allied livelihoods, rural enterprise and market access in India.',
   alternates: { canonical: '/projects' },

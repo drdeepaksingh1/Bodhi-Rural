@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Copy } from '../bodhimart/language';
 
 export const metadata: Metadata = {
-  title: 'Partnerships | Bodhi Rural',
+  title: 'Partnerships',
   description: 'Discuss rural livelihood programmes, research, training or sourcing with Bodhi Rural.',
   alternates: { canonical: '/partnerships' },
 };

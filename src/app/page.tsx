@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
+import ParticipationPaths from '../components/ParticipationPaths';
 import { Copy } from './bodhimart/language';
 
 export const metadata: Metadata = {
@@ -21,14 +22,6 @@ const areas = [
 const stages = [
   ['Production', 'उत्पादन'], ['Aggregation', 'संग्रह'], ['Processing', 'प्रसंस्करण'],
   ['Market access', 'बाज़ार तक पहुँच'], ['Digital services', 'डिजिटल सेवाएँ'], ['Impact', 'प्रभाव'],
-];
-
-const opportunities = [
-  ['/farmer/register', 'Register as a farmer', 'किसान पंजीकरण'],
-  ['/farmer-network', 'Enquire as an SHG', 'स्वयं सहायता समूह के रूप में पूछताछ करें'],
-  ['/partnerships', 'Become a partner', 'साझेदार बनें'],
-  ['/skills-training', 'Host a training', 'प्रशिक्षण आयोजित करें'],
-  ['/farmer-network', 'Join as an entrepreneur', 'उद्यमी के रूप में जुड़ें'],
 ];
 
 const width = 'mx-auto w-full max-w-[1304px] px-4 sm:px-8';
@@ -56,6 +49,8 @@ export default function HomePage() {
           <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#142819] to-transparent px-5 pb-4 pt-12 text-sm text-white"><Copy en="Rooted in Bihar · Islampur, Nalanda" hi="बिहार से जुड़े · इस्लामपुर, नालंदा" /></figcaption>
         </figure>
       </section>
+
+      <ParticipationPaths />
 
       <section aria-labelledby="impact-title" className="border-y border-[#dce2d7] bg-[#edf2e8] py-8">
         <div className={width}>
@@ -99,12 +94,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className={width + ' py-12 sm:py-16'}>
-        <h2 className={heading}><Copy en="Find your opportunity" hi="अपने लिए अवसर खोजें" /></h2>
-        <div className="mt-6 flex flex-wrap gap-3">
-          {opportunities.map(([href,en,hi]) => <Link key={en} href={href} className={secondary}><Copy en={en} hi={hi} /></Link>)}
-        </div>
-      </section>
       <section className="bg-[#14532d] py-10 text-white">
         <div className={width + ' flex flex-wrap items-center justify-between gap-5'}>
           <div><h2 className="text-3xl font-extrabold"><Copy en="Growing Together" hi="साथ मिलकर बढ़ें" /></h2><p className="mt-2"><Copy en="Work with Bodhi Rural on a programme, sourcing opportunity or training initiative." hi="कार्यक्रम, खरीद या प्रशिक्षण पहल पर बोधी रूरल के साथ काम करें।" /></p></div>
