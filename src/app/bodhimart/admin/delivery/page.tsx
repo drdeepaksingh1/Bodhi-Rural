@@ -69,7 +69,7 @@ export default async function DispatchPage({ searchParams }: {
         <Copy en="Assign deliveries" hi="डिलीवरी सौंपें" />
       </h1>
       {error || !options ? (
-        <p role="status"><Copy en="Delivery assignment is unavailable for this account." hi="इस खाते के लिए डिलीवरी असाइनमेंट उपलब्ध नहीं है।" /></p>
+        <p role="status"><Copy en="An active super administrator account is required to review applications or manage dispatch." hi="आवेदन और डिलीवरी प्रबंधन के लिए सक्रिय सुपर एडमिन खाते की आवश्यकता है।" /></p>
       ) : <>
         {result === 'offered' && <p role="status"><Copy en="Offers posted for two minutes." hi="ऑफ़र दो मिनट के लिए भेजे गए हैं।" /></p>}
         {result === 'no-new-offers' && <p role="status"><Copy en="No new offers were posted." hi="कोई नया ऑफ़र नहीं भेजा गया।" /></p>}
@@ -82,6 +82,9 @@ export default async function DispatchPage({ searchParams }: {
           {options.orders.map((order) => (
             <li key={order.id} className="rounded-xl border bg-white p-4">
               <p className="font-semibold">{order.order_number}</p>
+              {order.order_status === 'DISPATCHED' && !order.partner_id && <p className="text-sm font-semibold text-amber-800">
+                <Copy en="Dispatched without a partner. Assign a partner directly for tracking." hi="ऑर्डर बिना पार्टनर भेजा गया। ट्रैकिंग के लिए सीधे पार्टनर चुनें।" />
+              </p>}
               <p className="text-sm text-gray-600">{order.order_status.replaceAll('_', ' ')}</p>
               {order.delivery_window_start && order.delivery_window_end && <p className="text-sm font-semibold">
                 {new Date(order.delivery_window_start).toLocaleString('en-IN', {timeZone:'Asia/Kolkata'})} – {new Date(order.delivery_window_end).toLocaleString('en-IN', {timeZone:'Asia/Kolkata'})} IST
@@ -101,7 +104,7 @@ export default async function DispatchPage({ searchParams }: {
                   </button>
                 </form>
               )}
-              {!order.partner_id && options.partners.length > 0 && (
+              {!order.partner_id && order.order_status !== 'DISPATCHED' && options.partners.length > 0 && (
                 <details className="mt-3">
                   <summary className="cursor-pointer font-semibold text-green-800">
                     <Copy en="Offer to multiple partners" hi="कई पार्टनरों को ऑफ़र दें" />

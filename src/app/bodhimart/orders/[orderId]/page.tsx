@@ -127,6 +127,42 @@ export default function BodhiMartOrderReceiptPage() {
     void loadOrder();
   }, [loadOrder]);
 
+  const trackingOrderId = order?.id;
+  const trackingStatus = order?.order_status;
+  useEffect(() => {
+    if (!trackingOrderId || !trackingStatus || ['DELIVERED', 'CANCELLED', 'RETURNED', 'REFUNDED'].includes(trackingStatus)) return;
+    let active = true;
+    let running = false;
+    async function refresh() {
+      if (running || document.visibilityState !== 'visible') return;
+      running = true;
+      try {
+        const [orderResult, packagesResult] = await Promise.all([
+          supabase.from('marketplace_orders').select('order_status,payment_status').eq('id', trackingOrderId).maybeSingle(),
+          supabase.from('marketplace_seller_orders').select('id,seller_id,status,updated_at').eq('order_id', trackingOrderId),
+        ]);
+        if (!active) return;
+        if (!orderResult.error && orderResult.data) {
+          const { order_status, payment_status } = orderResult.data;
+          setOrder((current) => current?.id === trackingOrderId && current
+            ? { ...current, order_status, payment_status }
+            : current);
+        }
+        if (!packagesResult.error) setPackages(packagesResult.data ?? []);
+      } finally {
+        running = false;
+      }
+    }
+    function refreshVisibleOrder() { void refresh().catch(() => { /* Retain the last known status. */ }); }
+    const timer = window.setInterval(refreshVisibleOrder, 15000);
+    document.addEventListener('visibilitychange', refreshVisibleOrder);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshVisibleOrder);
+    };
+  }, [supabase, trackingOrderId, trackingStatus]);
+
   const address = order?.delivery_address_snapshot;
 
   return (

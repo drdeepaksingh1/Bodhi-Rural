@@ -223,6 +223,14 @@ function getNavigation(
     });
   }
 
+  if (hasRole(roleCode, marketplaceRoles)) {
+    items.push({
+      label: 'Delivery Management',
+      href: '/bodhimart/admin/delivery',
+      description: 'Partner applications, dispatch assignments and delivery windows',
+    });
+  }
+
   if (hasRole(roleCode, trainingManagementRoles)) {
     items.push({
       label: 'Skills & Training',
