@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '../../../../../lib/supabase/client';
 import {
+  MAX_ADDITIONAL_PRODUCT_PHOTOS,
   removeMarketplaceProductPhotos,
   uploadMarketplaceProductPhoto,
 } from '../../../../../lib/marketplace/product-photos';
@@ -199,8 +200,8 @@ export default function AddProductPage() {
     setError('');
     const files = Array.from(fileList || []);
 
-    if (files.length > 4) {
-      setError('Choose up to four additional product photos.');
+    if (files.length > MAX_ADDITIONAL_PRODUCT_PHOTOS) {
+      setError('Choose up to seven additional product photos.');
       setGalleryFiles([]);
       setGalleryPreviewUrls([]);
       setGalleryInputKey((current) => current + 1);
@@ -229,6 +230,9 @@ export default function AddProductPage() {
   }
 
   function validateForm() {
+    const photoCount = galleryFiles.length + Number(Boolean(imageFile || form.image_url.trim()));
+    if (photoCount < 3) return 'Add at least three product photos. Five photos are recommended.';
+    if (photoCount > 8) return 'Use eight or fewer product photos.';
     if (!form.name.trim()) {
       return 'Product name is required.';
     }
@@ -750,7 +754,7 @@ export default function AddProductPage() {
                 style={inputStyle}
               />
               <p style={{ margin: '6px 0 0', color: '#6b7280', fontSize: 12 }}>
-                Select up to four extra JPG, PNG, or WebP photos, 5 MB each.
+                Select up to seven extra JPG, PNG, or WebP photos, 5 MB each.
                 If no main photo is set, the first selected photo becomes the cover.
               </p>
               {galleryPreviewUrls.length > 0 && (
