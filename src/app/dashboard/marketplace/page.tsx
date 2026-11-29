@@ -106,6 +106,14 @@ const modules = [
     available: true,
   },
   {
+    number: '08',
+    title: 'Delivery Management',
+    description: 'Review partner applications, assign deliveries and manage scheduled windows.',
+    href: '/bodhimart/admin/delivery',
+    status: 'Available',
+    available: true,
+  },
+  {
     number: '07',
     title: 'Marketplace Reports',
     description:
