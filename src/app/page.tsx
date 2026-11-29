@@ -1,311 +1,116 @@
-import { ArrowRight } from 'lucide-react';
-import { Copy } from './bodhimart/language';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
+import { Copy } from './bodhimart/language';
 
 export const metadata: Metadata = {
+  title: 'Bodhi Rural | India’s Rural Livelihood Ecosystem',
+  description: 'Connecting agriculture, rural enterprises, technology and markets for inclusive growth.',
   alternates: { canonical: '/' },
 };
 
-const sectors = [
-  { mark: '01', title: 'Agriculture & horticulture', hindi: 'कृषि और बागवानी', detail: 'Crop production, horticulture and sustainable farming systems.' },
-  { mark: '02', title: 'Livestock & dairy', hindi: 'पशुपालन और डेयरी', detail: 'Livestock, dairy and allied rural production.' },
-  { mark: '03', title: 'Agricultural inputs', hindi: 'कृषि सामग्री', detail: 'Seeds, bio-inputs, equipment and services that support rural production.' },
-  { mark: '04', title: 'Fisheries', hindi: 'मत्स्य पालन', detail: 'Fisheries, aquaculture and aquatic farming activities.' },
-  { mark: '05', title: 'Food processing', hindi: 'खाद्य प्रसंस्करण', detail: 'Aggregation, processing, packaging and value addition.' },
-  { mark: '06', title: 'Agri-technology', hindi: 'कृषि प्रौद्योगिकी', detail: 'Digital tools for farm management and rural services.' },
+const areas = [
+  ['Agriculture', 'कृषि', 'Crop production, horticulture and access to farm inputs.', 'फसल उत्पादन, बागवानी और कृषि सामग्री तक पहुँच।'],
+  ['Livestock & dairy', 'पशुपालन और डेयरी', 'Farm operations, production records and market connections.', 'फार्म संचालन, उत्पादन रिकॉर्ड और बाज़ार से जुड़ाव।'],
+  ['Fisheries', 'मत्स्य पालन', 'Aquaculture opportunities with local producers.', 'स्थानीय उत्पादकों के साथ जलीय कृषि के अवसर।'],
+  ['Food processing', 'खाद्य प्रसंस्करण', 'Aggregation, packaging and routes to market.', 'उत्पादों का संग्रह, पैकेजिंग और बाज़ार तक पहुँच।'],
+  ['Agri technology', 'कृषि प्रौद्योगिकी', 'Digital tools for farm operations and commerce.', 'फार्म संचालन और व्यापार के लिए डिजिटल उपकरण।'],
+  ['Skills development', 'कौशल विकास', 'Practical learning for farmers, groups and enterprises.', 'किसानों, समूहों और उद्यमों के लिए व्यावहारिक प्रशिक्षण।'],
 ];
 
-const platforms = [
-  {
-    number: '01',
-    name: 'BodhiFarm',
-    description: 'A digital workspace for operations, reporting and coordination across rural value chains.',
-    href: '/bodhifarm-overview',
-    action: 'Explore BodhiFarm',
-  },
-  {
-    number: '02',
-    name: 'BodhiMart',
-    description: 'A marketplace for farm inputs, products, feed, seeds and rural essentials.',
-    href: '/bodhimart',
-    action: 'Visit BodhiMart',
-  },
-  {
-    number: '03',
-    name: 'Rural Network',
-    description: 'A platform connecting people, services and opportunities across rural value chains.',
-    href: '/farmer-network',
-    action: 'Explore the network',
-  },
+const stages = [
+  ['Production', 'उत्पादन'], ['Aggregation', 'संग्रह'], ['Processing', 'प्रसंस्करण'],
+  ['Market access', 'बाज़ार तक पहुँच'], ['Digital services', 'डिजिटल सेवाएँ'], ['Impact', 'प्रभाव'],
 ];
 
-export default function Home() {
+const opportunities = [
+  ['/farmer/register', 'Register as a farmer', 'किसान पंजीकरण'],
+  ['/farmer-network', 'Enquire as an SHG', 'स्वयं सहायता समूह के रूप में पूछताछ करें'],
+  ['/partnerships', 'Become a partner', 'साझेदार बनें'],
+  ['/skills-training', 'Host a training', 'प्रशिक्षण आयोजित करें'],
+  ['/farmer-network', 'Join as an entrepreneur', 'उद्यमी के रूप में जुड़ें'],
+];
+
+const width = 'mx-auto w-full max-w-[1304px] px-4 sm:px-8';
+const secondary = 'inline-flex min-h-11 items-center rounded-lg border border-[#14532d] px-4 py-2 text-sm font-bold text-[#14532d] hover:bg-[#edf2e8] focus-visible:outline focus-visible:outline-offset-4';
+const heading = 'text-3xl font-extrabold tracking-tight text-[#14532d] sm:text-5xl';
+
+export default function HomePage() {
   return (
-    <>
-      <style>{`
-        .br-home {
-          --br-forest: var(--green2);
-          --br-green: var(--green);
-          --br-leaf: #dce9dc;
-          --br-gold: #bd9250;
-          --br-ink: #1c2b23;
-          --br-muted: #617067;
-          --br-paper: #f7f7f2;
-          color: var(--br-ink);
-          overflow: hidden;
-        }
-        .br-home * { box-sizing: border-box; }
-        .br-home a { text-decoration: none; }
-        .br-wrap { width: min(1160px, calc(100% - 48px)); margin: 0 auto; }
-        .br-eyebrow {
-          display: inline-flex; align-items: center; gap: 10px;
-          color: var(--br-green); font-size: 11px; font-weight: 800;
-          letter-spacing: .16em; text-transform: uppercase;
-        }
-        .br-eyebrow:before { content: ''; width: 26px; height: 1px; background: var(--br-gold); }
-        .br-hero {
-          background: var(--br-paper);
-          padding: 66px 0 74px;
-          position: relative;
-        }
-        .br-hero:before {
-          content: ''; position: absolute; width: 480px; height: 480px;
-          border: 1px solid rgba(28,104,68,.09); border-radius: 50%;
-          right: -220px; top: -210px; pointer-events: none;
-        }
-        .br-hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 66px; align-items: center; position: relative; }
-        .br-hero-copy { padding: 12px 0; }
-        .br-hero h1 {
-          color: var(--br-forest); font-family: Georgia, 'Times New Roman', serif;
-          font-weight: 500; font-size: clamp(46px, 5.5vw, 72px); line-height: 1.02;
-          letter-spacing: -.045em; margin: 20px 0 22px; max-width: 650px;
-        }
-        .br-hero h1 em { color: var(--br-green); font-weight: 400; }
-        .br-lead { color: var(--br-muted); font-size: 17px; line-height: 1.8; max-width: 560px; margin: 0; }
-        .br-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
-        .br-button {
-          display: inline-flex; justify-content: center; align-items: center; gap: 18px;
-          min-height: 48px; padding: 0 20px; border: 1px solid var(--br-forest);
-          background: var(--br-forest); color: white; font-size: 13px; font-weight: 700;
-          transition: transform .2s ease, background .2s ease;
-        }
-        .br-button:hover { transform: translateY(-2px); background: var(--br-green); }
-        .br-button.secondary { background: transparent; color: var(--br-forest); }
-        .br-button.secondary:hover { background: white; }
-        .br-hero-note { margin-top: 30px; color: #748078; font-size: 12px; letter-spacing: .04em; }
-        .br-hero-visual { position: relative; min-height: 474px; }
-        .br-hero-photo {
-          position: absolute; inset: 0 24px 28px 0; overflow: hidden;
-          background: #d8e3d5;
-        }
-        .br-hero-photo img { width: 100%; height: 100%; object-fit: cover; }
-        .br-photo-tint { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,35,24,.02), rgba(10,35,24,.25)); }
-        .br-photo-caption {
-          position: absolute; left: 24px; bottom: 23px; color: white;
-          font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700;
-        }
-        .br-vision {
-          position: absolute; right: 0; bottom: 0; width: 208px;
-          background: var(--br-forest); color: white; padding: 22px 22px 20px;
-          box-shadow: 0 14px 35px rgba(13,46,31,.18);
-        }
-        .br-vision small { display: block; color: #cbd9c8; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
-        .br-vision strong { display: block; font: 25px/1.15 Georgia, serif; margin-top: 11px; }
-        .br-intro { padding: 90px 0; }
-        .br-intro-grid { display: grid; grid-template-columns: .82fr 1.18fr; gap: 90px; align-items: start; }
-        .br-intro h2, .br-section-heading h2, .br-platform-head h2, .br-cta h2 {
-          color: var(--br-forest); font: 500 clamp(34px, 4vw, 48px)/1.12 Georgia, 'Times New Roman', serif;
-          letter-spacing: -.035em; margin: 16px 0 0;
-        }
-        .br-intro-copy { border-left: 1px solid #d9dfd8; padding: 4px 0 4px 32px; }
-        .br-intro-copy p { color: var(--br-muted); font-size: 16px; line-height: 1.85; margin: 0 0 18px; }
-        .br-text-link { display: inline-flex; align-items: center; gap: 12px; color: var(--br-green); font-size: 13px; font-weight: 800; margin-top: 8px; }
-        .br-text-link span { transition: transform .2s ease; }
-        .br-text-link:hover span { transform: translateX(4px); }
-        .br-pillars { background: var(--br-paper); padding: 77px 0 84px; }
-        .br-section-heading { max-width: 650px; }
-        .br-section-heading p, .br-platform-head p { color: var(--br-muted); font-size: 15px; line-height: 1.75; margin: 17px 0 0; max-width: 620px; }
-        .br-sector-grid { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 43px; border-top: 1px solid #d9dfd8; border-left: 1px solid #d9dfd8; }
-        .br-sector {
-          min-height: 177px; padding: 23px 25px; border-right: 1px solid #d9dfd8; border-bottom: 1px solid #d9dfd8;
-          transition: background .2s ease;
-        }
-        .br-sector:hover { background: #eef2e9; }
-        .br-sector-mark { color: var(--br-gold); font-size: 11px; font-weight: 800; letter-spacing: .08em; }
-        .br-sector h3 { color: var(--br-forest); font: 22px/1.2 Georgia, serif; margin: 22px 0 8px; }
-        .br-sector p { color: var(--br-muted); font-size: 13px; line-height: 1.6; margin: 0; }
-        .br-platforms { padding: 86px 0 94px; }
-        .br-platform-head { display: flex; justify-content: space-between; gap: 40px; align-items: end; }
-        .br-platform-head p { max-width: 390px; margin-bottom: 4px; }
-        .br-platform-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px; }
-        .br-platform {
-          min-height: 267px; padding: 26px; border: 1px solid #dce2db; display: flex;
-          flex-direction: column; transition: border-color .2s ease, transform .2s ease;
-        }
-        .br-platform:hover { border-color: var(--br-green); transform: translateY(-3px); }
-        .br-platform-number { color: var(--br-gold); font-size: 11px; font-weight: 800; letter-spacing: .1em; }
-        .br-platform h3 { color: var(--br-forest); font: 29px/1.1 Georgia, serif; margin: 36px 0 11px; }
-        .br-platform p { color: var(--br-muted); font-size: 14px; line-height: 1.7; margin: 0; }
-        .br-platform .br-text-link { margin-top: auto; padding-top: 22px; }
-        .br-cta { padding: 80px 0; background: #edf1e9; }
-        .br-cta-row { display: flex; align-items: end; justify-content: space-between; gap: 35px; }
-        .br-cta h2 { max-width: 700px; }
-        .br-cta .br-actions { margin: 0; flex-shrink: 0; }
-        @media (max-width: 900px) {
-          .br-hero-grid { gap: 35px; }
-          .br-intro-grid { gap: 45px; }
-          .br-platform-head { display: block; }
-          .br-platform-head p { max-width: 600px; }
-          .br-cta-row { display: block; }
-          .br-cta .br-actions { margin-top: 25px; }
-        }
-        @media (max-width: 700px) {
-          .br-wrap { width: min(100% - 36px, 540px); }
-          .br-hero { padding: 46px 0 50px; }
-          .br-hero-grid, .br-intro-grid { grid-template-columns: 1fr; }
-          .br-hero-grid { gap: 30px; }
-          .br-hero h1 { font-size: clamp(43px, 12vw, 58px); }
-          .br-lead { font-size: 15px; }
-          .br-hero-visual { min-height: min(88vw, 430px); }
-          .br-hero-photo { inset: 0 17px 20px 0; }
-          .br-photo-caption {
-            top: 14px; bottom: auto; left: 14px; padding: 7px 9px;
-            background: rgba(18,61,43,.82); font-size: 9px; letter-spacing: .1em;
-          }
-          .br-vision { width: 172px; padding: 17px; }
-          .br-vision strong { font-size: 21px; }
-          .br-intro { padding: 62px 0; }
-          .br-intro-grid { gap: 26px; }
-          .br-intro-copy { padding-left: 19px; }
-          .br-pillars, .br-platforms { padding: 62px 0; }
-          .br-sector-grid { grid-template-columns: 1fr 1fr; margin-top: 30px; }
-          .br-sector { min-height: 160px; padding: 18px; }
-          .br-sector h3 { font-size: 19px; margin-top: 17px; }
-          .br-platform-grid { grid-template-columns: 1fr; gap: 10px; margin-top: 28px; }
-          .br-platform { min-height: 230px; }
-          .br-cta { padding: 62px 0; }
-        }
-        @media (max-width: 420px) {
-          .br-wrap { width: calc(100% - 30px); }
-          .br-actions { display: grid; grid-template-columns: 1fr; }
-          .br-button { width: 100%; }
-          .br-sector-grid { grid-template-columns: 1fr; }
-          .br-sector { min-height: 0; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .br-home *, .br-home *:before, .br-home *:after { scroll-behavior: auto !important; transition: none !important; }
-        }
-      `}</style>
-
-      <main className="br-home">
-        <section className="br-hero">
-          <div className="br-wrap br-hero-grid">
-            <div className="br-hero-copy">
-              <span className="br-eyebrow">Rural enterprise · Agriculture · Technology</span>
-              <h1><Copy en="Building a stronger " hi="मिलकर बनाएँ " /> <em><Copy en="rural future." hi="मज़बूत ग्रामीण भविष्य।" /></em></h1>
-              <p className="br-lead">
-                From Bihar, we connect agriculture, rural enterprises and digital commerce to create
-                more resilient livelihoods and stronger value chains across India.
-              </p>
-              <div className="br-actions">
-                <Link href="/bodhimart/business-enquiry" className="br-button"><Copy en="Request a Bulk Quote" hi="थोक मूल्य पूछें" /> <ArrowRight size={16} aria-hidden="true" /></Link>
-                <Link href="/#businesses" className="br-button secondary"><Copy en="Explore Our Businesses" hi="हमारे व्यवसाय देखें" /> <ArrowRight size={16} aria-hidden="true" /></Link>
-              </div>
-              <p className="br-hero-note">BODHI RURAL LIVELIHOOD &amp; AGRI PRIVATE LIMITED</p>
-            </div>
-            <div className="br-hero-visual" aria-label="Rural landscape and agriculture">
-              <div className="br-hero-photo">
-                <Image src="/branding/bodhi-rural-hero-v2.webp" alt="A rural landscape reflecting the communities Bodhi Rural works alongside" fill priority quality={95} sizes="(max-width: 700px) 100vw, 50vw" />
-                <div className="br-photo-tint" />
-                <span className="br-photo-caption">Rooted in rural India</span>
-              </div>
-              <div className="br-vision"><small>Our purpose</small><strong>Growing<br />together.</strong></div>
-            </div>
+    <main className="bg-[#faf8f2] text-[#1f2937]">
+      <section className={width + ' [display:grid] gap-8 py-8 lg:grid-cols-2 lg:py-14'}>
+        <div className="flex flex-col justify-center gap-5">
+          <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#854207]"><Copy en="India’s Rural Livelihood Ecosystem" hi="भारत का ग्रामीण आजीविका तंत्र" /></p>
+          <h1 className="max-w-[11ch] text-[clamp(2.6rem,6vw,6.35rem)] font-extrabold leading-[1.03] tracking-[-0.055em] text-[#14532d]">
+            <Copy en="Building Sustainable Rural Livelihoods" hi="टिकाऊ ग्रामीण आजीविका का निर्माण" />
+          </h1>
+          <p className="max-w-lg text-lg leading-relaxed text-[#4b5d52]"><Copy en="Connecting agriculture, rural enterprises, technology and markets for inclusive growth." hi="समावेशी विकास के लिए कृषि, ग्रामीण उद्यमों, प्रौद्योगिकी और बाज़ारों को जोड़ना।" /></p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href="/bodhimart" className={secondary + ' !bg-[#14532d] !text-white'}><Copy en="Explore BodhiMart" hi="बोधीमार्ट देखें" /></Link>
+            <Link href="/farmer-network" className={secondary}><Copy en="Join Farmer Network" hi="किसान नेटवर्क से जुड़ें" /></Link>
+            <Link href="/partnerships" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#14532d] underline underline-offset-4"><Copy en="Partner With Us" hi="हमारे साथ साझेदारी करें" /> <span aria-hidden="true">→</span></Link>
           </div>
-        </section>
+        </div>
+        <figure className="relative m-0 min-h-[260px] overflow-hidden rounded-lg bg-[#dde6d6] sm:min-h-[390px] lg:min-h-[530px]">
+          <Image src="/branding/bodhi-rural-hero-v2.webp" alt="Fields and homes in a rural landscape" fill preload sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+          <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#142819] to-transparent px-5 pb-4 pt-12 text-sm text-white"><Copy en="Rooted in Bihar · Islampur, Nalanda" hi="बिहार से जुड़े · इस्लामपुर, नालंदा" /></figcaption>
+        </figure>
+      </section>
 
-        <section className="br-intro">
-          <div className="br-wrap br-intro-grid">
-            <div>
-              <span className="br-eyebrow">Who we are</span>
-              <h2><Copy en="Rural progress, built through connection." hi="साझेदारी से ग्रामीण विकास।" /></h2>
-            </div>
-            <div className="br-intro-copy">
-              <p>
-                Bodhi Rural Livelihood &amp; Agri Private Limited works across
-                agriculture and allied rural activities, bringing producers,
-                services, technology and markets into a more connected ecosystem.
-              </p>
-              <p>
-                From production and aggregation to processing, digital commerce and
-                capacity building, our focus is on practical pathways that help
-                rural communities participate across the value chain.
-              </p>
-              <Link href="/about" className="br-text-link">More about our approach <span aria-hidden="true">→</span></Link>
-            </div>
-          </div>
-        </section>
+      <section aria-labelledby="impact-title" className="border-y border-[#dce2d7] bg-[#edf2e8] py-8">
+        <div className={width}>
+          <h2 id="impact-title" className="text-2xl font-extrabold text-[#14532d]"><Copy en="Impact at a glance" hi="प्रभाव की एक झलक" /></h2>
+          <p className="mt-2 text-[#4b5d52]"><Copy en="Verified figures will be published here." hi="सत्यापित आँकड़े यहाँ प्रकाशित किए जाएँगे।" /></p>
+          <ul className="mt-6 [display:grid] list-none grid-cols-2 gap-x-4 gap-y-3 p-0 lg:grid-cols-5">
+            {([['Farmers connected','जुड़े किसान'],['SHGs supported','सहायता प्राप्त समूह'],['Rural entrepreneurs','ग्रामीण उद्यमी'],['Projects','परियोजनाएँ'],['Districts covered','कार्य क्षेत्र के जिले']]).map(([en,hi]) => <li key={en} className="border-t-2 border-[#ca8a04] pt-3 text-sm font-semibold"><Copy en={en} hi={hi} /></li>)}
+          </ul>
+        </div>
+      </section>
 
-        <section className="br-pillars">
-          <div className="br-wrap">
-            <div className="br-section-heading">
-              <span className="br-eyebrow">Our sectors</span>
-              <h2><Copy en="Experience across the rural economy." hi="ग्रामीण अर्थव्यवस्था के कई क्षेत्रों में अनुभव।" /></h2>
-              <p>Our work spans interconnected sectors, creating opportunities to support production, services and value addition at every stage.</p>
-            </div>
-            <div className="br-sector-grid">
-              {sectors.map((sector) => (
-                <article className="br-sector" key={sector.mark}>
-                  <span className="br-sector-mark">{sector.mark}</span>
-                  <h3><Copy en={sector.title} hi={sector.hindi} /></h3>
-                  <p>{sector.detail}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
+      <section id="businesses" className={width + ' py-12 sm:py-16'}>
+        <h2 className={heading}><Copy en="From production to prosperity" hi="उत्पादन से समृद्धि तक" /></h2>
+        <ol className="mt-7 [display:grid] list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3 lg:grid-cols-6">
+          {stages.map(([en,hi]) => <li key={en} className="border-t-2 border-[#ca8a04] bg-[#edf2e8] p-4 font-bold text-[#14532d]"><Copy en={en} hi={hi} /></li>)}
+        </ol>
+        <nav className="mt-6 flex flex-wrap gap-3" aria-label="Bodhi Rural platforms">
+          <Link href="/bodhifarm-overview" className={secondary}>BodhiFarm</Link>
+          <Link href="/bodhimart" className={secondary}>BodhiMart</Link>
+          <Link href="/skills-training" className={secondary}><Copy en="Skills & Training" hi="कौशल और प्रशिक्षण" /></Link>
+        </nav>
+      </section>
 
-        <section id="businesses" className="br-platforms">
-          <div className="br-wrap">
-            <div className="br-platform-head">
-              <div>
-                <span className="br-eyebrow">Digital platforms</span>
-                <h2><Copy en="Connected tools for rural enterprise." hi="ग्रामीण उद्यमों के लिए डिजिटल साधन।" /></h2>
-              </div>
-              <p>Purpose-built platforms help connect operations, products and people across the Bodhi Rural ecosystem.</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <Link href="/bodhimart/business-enquiry?type=supplier" className="br-text-link"><Copy en="Become a Supplier" hi="आपूर्तिकर्ता बनें" /></Link>
-            <Link href="/skills-training" className="br-text-link"><Copy en="Skills & Training" hi="कौशल और प्रशिक्षण" /> <ArrowRight size={16} aria-hidden="true" /></Link>
-            </div>
-            <div className="br-platform-grid">
-              {platforms.map((platform) => (
-                <article className="br-platform" key={platform.number}>
-                  <span className="br-platform-number">{platform.number} / PLATFORM</span>
-                  <h3>{platform.name}</h3>
-                  <p>{platform.description}</p>
-                  <Link href={platform.href} className="br-text-link">{platform.action} <span aria-hidden="true">→</span></Link>
-                </article>
-              ))}
-            </div>
+      <section className="border-y border-[#dce2d7] bg-[#edf2e8] py-12 sm:py-16">
+        <div className={width}>
+          <h2 className={heading}><Copy en="Areas of work" hi="कार्य क्षेत्र" /></h2>
+          <div className="mt-7 [display:grid] gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {areas.map(([en,hi,detail,detailHi]) => <article key={en} className="rounded-lg border border-[#dce2d7] bg-[#fffdf7] p-5">
+              <h3 className="text-xl font-bold text-[#14532d]"><Copy en={en} hi={hi} /></h3>
+              <p className="mt-2 leading-relaxed text-[#4b5d52]"><Copy en={detail} hi={detailHi} /></p>
+            </article>)}
           </div>
-        </section>
+        </div>
+      </section>
 
-        <section className="br-cta">
-          <div className="br-wrap br-cta-row">
-            <div>
-              <span className="br-eyebrow">Work with us</span>
-              <h2><Copy en="Let’s build meaningful opportunities, together." hi="आइए मिलकर नए अवसर बनाएँ।" /></h2>
-            </div>
-            <div className="br-actions">
-              <Link href="/projects" className="br-button">Explore our projects <span aria-hidden="true">→</span></Link>
-              <Link href="/contact" className="br-button secondary">Get in touch <span aria-hidden="true">↗</span></Link>
-            </div>
-          </div>
-        </section>
-      </main>
-    </>
+      <section className="bg-[#f1eadc] py-12 sm:py-16">
+        <div className={width}>
+          <h2 className={heading}><Copy en="People behind the progress" hi="प्रगति के पीछे के लोग" /></h2>
+          <p className="mt-3 max-w-xl text-[#4b5d52]"><Copy en="Explore stories from farmers, women’s self-help groups and rural enterprises as they become available." hi="किसानों, महिला स्वयं सहायता समूहों और ग्रामीण उद्यमों की कहानियाँ उपलब्ध होने पर यहाँ देखें।" /></p>
+          <Link href="/success-stories" className={secondary + ' mt-5'}><Copy en="Explore success stories" hi="सफलता की कहानियाँ देखें" /></Link>
+        </div>
+      </section>
+
+      <section className={width + ' py-12 sm:py-16'}>
+        <h2 className={heading}><Copy en="Find your opportunity" hi="अपने लिए अवसर खोजें" /></h2>
+        <div className="mt-6 flex flex-wrap gap-3">
+          {opportunities.map(([href,en,hi]) => <Link key={en} href={href} className={secondary}><Copy en={en} hi={hi} /></Link>)}
+        </div>
+      </section>
+      <section className="bg-[#14532d] py-10 text-white">
+        <div className={width + ' flex flex-wrap items-center justify-between gap-5'}>
+          <div><h2 className="text-3xl font-extrabold"><Copy en="Growing Together" hi="साथ मिलकर बढ़ें" /></h2><p className="mt-2"><Copy en="Work with Bodhi Rural on a programme, sourcing opportunity or training initiative." hi="कार्यक्रम, खरीद या प्रशिक्षण पहल पर बोधी रूरल के साथ काम करें।" /></p></div>
+          <Link href="/partnerships" className={secondary + ' !bg-[#faf8f2]'}><Copy en="Discuss a partnership" hi="साझेदारी पर चर्चा करें" /></Link>
+        </div>
+      </section>
+    </main>
   );
 }
