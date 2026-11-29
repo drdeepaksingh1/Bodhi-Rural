@@ -1,3 +1,4 @@
+import ContactEnquiry from '../../components/ContactEnquiry';
 import { Copy } from '../bodhimart/language';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -8,7 +9,8 @@ export const metadata: Metadata = {
   alternates: { canonical: '/contact' },
 };
 
-export default function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ topic?: string }> }) {
+  const { topic } = await searchParams;
   return (
     <>
       <style>{`
@@ -122,6 +124,7 @@ export default function Page() {
             </aside>
           </div>
         </section>
+        <ContactEnquiry topic={typeof topic === 'string' ? topic : 'general'} />
       </main>
     </>
   );
