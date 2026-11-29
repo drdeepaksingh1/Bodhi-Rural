@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { BuyerDeliveryLocation } from '../../DeliveryLocation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { createClient } from '../../../../lib/supabase/client';
@@ -216,6 +217,8 @@ export default function BodhiMartOrderReceiptPage() {
                   {items.length === 0 && <p className="py-4 text-sm text-gray-500">No item details were returned for this order.</p>}
                 </div>
               </section>
+
+              {order.order_status === 'DISPATCHED' && <BuyerDeliveryLocation key={order.id} orderId={order.id} />}
 
               {packages.length > 0 && (
                 <section>
