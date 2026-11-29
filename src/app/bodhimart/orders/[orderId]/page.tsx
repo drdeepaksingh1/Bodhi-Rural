@@ -30,6 +30,8 @@ type Order = {
 type OrderItem = {
   id: string;
   product_name_snapshot: string;
+  product_id: string | null;
+  seller_id: string | null;
   sku_snapshot: string | null;
   unit: string | null;
   quantity: number;
@@ -39,7 +41,7 @@ type OrderItem = {
   line_total: number;
 };
 
-type SellerPackage = { id: string; status: string; updated_at: string };
+type SellerPackage = { id: string; seller_id: string; status: string; updated_at: string };
 
 function money(value: number) {
   return `₹${Number(value || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -55,6 +57,7 @@ export default function BodhiMartOrderReceiptPage() {
   const supabase = useMemo(() => createClient(), []);
   const orderId = Array.isArray(params.orderId) ? params.orderId[0] : params.orderId;
   const [order, setOrder] = useState<Order | null>(null);
+  const [listingIds, setListingIds] = useState<Record<string, string>>({});
   const [items, setItems] = useState<OrderItem[]>([]);
   const [packages, setPackages] = useState<SellerPackage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -90,16 +93,21 @@ export default function BodhiMartOrderReceiptPage() {
       const [itemsResult, packagesResult] = await Promise.all([
         supabase
           .from('marketplace_order_items')
-          .select('id, product_name_snapshot, sku_snapshot, unit, quantity, unit_price, tax_amount, discount_amount, line_total')
+          .select('id, product_id, seller_id, product_name_snapshot, sku_snapshot, unit, quantity, unit_price, tax_amount, discount_amount, line_total')
           .eq('order_id', orderRow.id),
         supabase
           .from('marketplace_seller_orders')
-          .select('id, status, updated_at')
+          .select('id, seller_id, status, updated_at')
           .eq('order_id', orderRow.id),
       ]);
       if (itemsResult.error) throw itemsResult.error;
       if (packagesResult.error) throw packagesResult.error;
 
+      const productKeys = Array.from(new Set((itemsResult.data || []).map((item) => item.product_id).filter(Boolean)));
+      const { data: listings } = productKeys.length
+        ? await supabase.from('marketplace_public_products').select('id, product_id').in('id', productKeys)
+        : { data: [] };
+      setListingIds(Object.fromEntries((listings || []).map((listing) => [listing.id, listing.product_id])));
       setOrder(orderRow as Order);
       setItems((itemsResult.data || []) as OrderItem[]);
       setPackages((packagesResult.data || []) as SellerPackage[]);
@@ -194,6 +202,12 @@ export default function BodhiMartOrderReceiptPage() {
                     <div key={item.id} className="grid grid-cols-[1fr_auto] gap-4 py-4">
                       <div>
                         <p className="font-semibold text-gray-900">{item.product_name_snapshot}</p>
+                        {item.product_id && listingIds[item.product_id] &&
+                          !['CANCELLED', 'RETURNED', 'REFUNDED'].includes(order.order_status) &&
+                          (packages.some((part) => part.seller_id === item.seller_id && part.status === 'DELIVERED') ||
+                            (packages.length === 0 && order.order_status === 'DELIVERED')) && (
+                          <Link href={`/bodhimart/products/${encodeURIComponent(listingIds[item.product_id])}#ratings`} className="mt-1 inline-block text-sm font-semibold text-green-800 underline">Rate product</Link>
+                        )}
                         <p className="mt-1 text-sm text-gray-500">{item.quantity} {item.unit || 'unit'} × {money(item.unit_price)}{item.sku_snapshot ? ` · SKU ${item.sku_snapshot}` : ''}</p>
                       </div>
                       <p className="font-semibold text-gray-900">{money(item.line_total)}</p>

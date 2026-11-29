@@ -1005,6 +1005,23 @@ export default function EditProductPage() {
                         unoptimized
                         className="h-[72px] w-[88px] rounded-lg border border-gray-200 bg-white object-contain p-1"
                       />
+                      <div className="mt-1 flex justify-between gap-2">
+                        {[-1, 1].map((direction) => (
+                          <button key={direction} type="button"
+                            disabled={saving || index + direction < 0 || index + direction >= galleryUrls.length}
+                            aria-label={`Move photo ${index + 1} ${direction < 0 ? 'earlier' : 'later'}`}
+                            className="min-h-11 px-2 font-semibold disabled:opacity-40"
+                            onClick={() => setGalleryUrls((current) => {
+                              const target = index + direction;
+                              if (target < 0 || target >= current.length) return current;
+                              const next = [...current];
+                              [next[index], next[target]] = [next[target], next[index]];
+                              return next;
+                            })}>
+                            {direction < 0 ? '←' : '→'}
+                          </button>
+                        ))}
+                      </div>
                       <button
                         type="button"
                         aria-label={`Remove additional photo ${index + 1}`}

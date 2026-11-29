@@ -142,6 +142,9 @@ export default function BodhiMartProductsPage() {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
 
+  const [ratingSummaries, setRatingSummaries] = useState<Record<string, { average_rating: number; rating_count: number }>>({});
+  const [minimumRating, setMinimumRating] = useState(0);
+  const [maximumPrice, setMaximumPrice] = useState(0);
   const [products, setProducts] = useState<Product[]>([]);
   const [inventory, setInventory] = useState<Inventory[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -196,7 +199,12 @@ export default function BodhiMartProductsPage() {
         throw categoriesResult.error;
       }
 
-      setProducts((productsResult.data || []) as Product[]);
+      const loadedProducts = (productsResult.data || []) as Product[];
+      const { data: summaries } = loadedProducts.length
+        ? await supabase.rpc("list_bodhimart_product_rating_summaries", { p_products: loadedProducts.map((item) => item.id) })
+        : { data: [] };
+      setRatingSummaries(Object.fromEntries((summaries || []).map((item: { product_id: string; average_rating: number; rating_count: number }) => [item.product_id, item])));
+      setProducts(loadedProducts);
       setInventory((inventoryResult.data || []) as Inventory[]);
       setCategories((categoriesResult.data || []) as Category[]);
     } catch (err: any) {
@@ -339,6 +347,17 @@ export default function BodhiMartProductsPage() {
       });
     }
 
+    if (maximumPrice > 0) result = result.filter((product) => product.selling_price <= maximumPrice);
+
+    if (minimumRating > 0) {
+      result = result.filter((product) => (ratingSummaries[product.id]?.average_rating ?? 0) >= minimumRating);
+    }
+
+    if (sort === "TOP_RATED") {
+      result.sort((a, b) => (ratingSummaries[b.id]?.average_rating ?? 0) - (ratingSummaries[a.id]?.average_rating ?? 0) ||
+        (ratingSummaries[b.id]?.rating_count ?? 0) - (ratingSummaries[a.id]?.rating_count ?? 0));
+    }
+
     if (sort === "PRICE_LOW") {
       result.sort((a, b) => a.selling_price - b.selling_price);
     }
@@ -367,7 +386,7 @@ export default function BodhiMartProductsPage() {
       );
     }
     return result;
-  }, [products, search, category, selected, categoriesById, sort, stockFilter, categoryMap, inventoryMap]);
+  }, [products, search, category, selected, categoriesById, sort, stockFilter, categoryMap, inventoryMap, maximumPrice, minimumRating, ratingSummaries]);
 
   const comparedProducts = useMemo(
     () => compareIds
@@ -703,6 +722,8 @@ export default function BodhiMartProductsPage() {
                   <Copy en="Highest Savings" hi="सबसे ज़्यादा बचत" />
                 </option>
 
+                <option value="NEWEST"><Copy en="Newest" hi="नए उत्पाद" /></option>
+                <option value="TOP_RATED"><Copy en="Top rated" hi="सबसे अच्छी रेटिंग" /></option>
                 <option value="NAME">
                   <Copy en="Product Name" hi="उत्पाद का नाम" />
                 </option>
@@ -724,6 +745,23 @@ export default function BodhiMartProductsPage() {
                 <option value="OUT_OF_STOCK"><Copy en="Out of stock" hi="स्टॉक खत्म" /></option>
               </select>
             </div>
+            <label className="block text-sm font-medium text-gray-700">
+              <Copy en="Maximum price" hi="अधिकतम कीमत" />
+              <select value={maximumPrice} onChange={(event) => setMaximumPrice(Number(event.target.value))}
+                className="w-full rounded-lg border border-gray-300 px-2! py-2! my-0! text-sm">
+                <option value={0}><Copy en="Any price" hi="कोई भी कीमत" /></option>
+                {[100, 250, 500, 1000, 2500].map((amount) => <option key={amount} value={amount}>₹{amount.toLocaleString("en-IN")}</option>)}
+              </select>
+            </label>
+            <label className="block text-sm font-medium text-gray-700">
+              <Copy en="Minimum rating" hi="न्यूनतम रेटिंग" />
+              <select value={minimumRating} onChange={(event) => setMinimumRating(Number(event.target.value))}
+                className="w-full rounded-lg border border-gray-300 px-2! py-2! my-0! text-sm">
+                <option value={0}><Copy en="Any rating" hi="कोई भी रेटिंग" /></option>
+                <option value={3}><Copy en="3 stars and up" hi="3 स्टार और ऊपर" /></option>
+                <option value={4}><Copy en="4 stars and up" hi="4 स्टार और ऊपर" /></option>
+              </select>
+            </label>
               {subcategories.length > 0 && (
                 <label className="col-span-3 block text-sm font-medium text-gray-700">
                   <Copy en="Subcategory" hi="उपश्रेणी" />
@@ -849,6 +887,8 @@ export default function BodhiMartProductsPage() {
                   onClick={() => {
                     setSearch("");
                     setCategory("ALL");
+                    setMinimumRating(0);
+                    setMaximumPrice(0);
                     setSort("DEFAULT");
                     setStockFilter("ALL");
                     window.history.replaceState(null, "", window.location.pathname);
@@ -960,6 +1000,9 @@ export default function BodhiMartProductsPage() {
                         </Link>
                       </h3>
                       <ProductCardSummary product={product} />
+                      {ratingSummaries[product.id] && <Link href={productDetailsHref(product).split("#")[0] + "#ratings"} className="mt-1 inline-block text-sm font-semibold text-green-800">
+                        <span aria-hidden="true">★ </span>{ratingSummaries[product.id].average_rating}/5 · {ratingSummaries[product.id].rating_count} <Copy en="ratings" hi="रेटिंग" />
+                      </Link>}
 
                       {/* Price */}
                       <div className="mt-2">

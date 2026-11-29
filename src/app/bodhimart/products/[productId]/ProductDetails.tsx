@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Share2 } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import ProductRating from '../../ProductRating';
 import { createClient } from '../../../../lib/supabase/client';
 
 const marketplacePhotoLoader = ({ src }: { src: string }) => src;
@@ -681,6 +682,8 @@ export default function ProductDetailsPage() {
                 </div>
               </div>
             </section>
+
+            <ProductRating key={product.id} productId={product.id} listingId={product.product_id} />
 
             <section className="mt-6 grid gap-6 md:grid-cols-[1fr_0.8fr]">
               <article className="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
