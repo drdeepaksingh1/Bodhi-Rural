@@ -189,3 +189,17 @@ $$;
 
 revoke all on function public.bodhimart_delivery_dispatch_options() from public, anon, authenticated;
 grant execute on function public.bodhimart_delivery_dispatch_options() to authenticated;
+
+create function public.bodhimart_seller_delivery_windows(p_orders uuid[])
+returns table(order_id uuid, delivery_window_start timestamptz, delivery_window_end timestamptz)
+language sql stable security definer set search_path = ''
+as $$
+  select distinct o.id, o.delivery_window_start, o.delivery_window_end
+  from public.marketplace_orders o
+  join public.marketplace_seller_orders so on so.order_id=o.id
+  join public.marketplace_sellers s on s.id=so.seller_id
+  where s.user_id=auth.uid() and s.status='ACTIVE'
+    and o.id=any(p_orders[1:100]) and o.delivery_slot_id is not null;
+$$;
+revoke all on function public.bodhimart_seller_delivery_windows(uuid[]) from public, anon;
+grant execute on function public.bodhimart_seller_delivery_windows(uuid[]) to authenticated;
