@@ -39,6 +39,14 @@ type SellerOrder = {
   created_at: string;
 };
 
+type Engagement = {
+  product_count: number;
+  order_count: number;
+  wishlist_count: number;
+  rating_count: number;
+  average_rating: number | null;
+};
+
 type Notification = {
   id: string;
   title: string;
@@ -50,6 +58,7 @@ type Notification = {
 const supabase = createClient();
 
 export default function SellerDashboardPage() {
+  const [engagement, setEngagement] = useState<Engagement | null>(null);
   const [seller, setSeller] = useState<Seller | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
@@ -64,6 +73,7 @@ export default function SellerDashboardPage() {
 
   async function loadDashboard() {
     setLoading(true);
+    setEngagement(null);
     setError('');
 
     try {
@@ -121,6 +131,9 @@ export default function SellerDashboardPage() {
       if (productError) throw productError;
 
       setProducts(productData || []);
+
+      const { data: engagementData } = await supabase.rpc('get_bodhimart_seller_engagement').maybeSingle<Engagement>();
+      if (engagementData) setEngagement(engagementData);
 
       /*
        * Inventory is keyed by product_id, not seller_id.
@@ -552,7 +565,7 @@ export default function SellerDashboardPage() {
             <span className="stat-icon">📦</span>
 
             <div>
-              <strong>{products.length}</strong>
+              <strong>{engagement?.product_count ?? products.length}</strong>
               <span>Total Products</span>
             </div>
           </div>
@@ -604,11 +617,20 @@ export default function SellerDashboardPage() {
                 })}
               </strong>
 
-              <span>Delivered Sales</span>
+              <span><Copy en="Delivered Sales · latest 100 orders" hi="प्राप्त ऑर्डर की बिक्री · नवीनतम 100 ऑर्डर" /></span>
             </div>
           </div>
 
         </section>
+
+        {engagement && (
+          <section className="stats-grid" aria-label="Product engagement">
+            <div className="stat-card"><div><strong>{engagement.order_count}</strong><span><Copy en="Total seller orders" hi="कुल विक्रेता ऑर्डर" /></span></div></div>
+            <div className="stat-card"><div><strong>{engagement.wishlist_count}</strong><span><Copy en="Current wishlist saves" hi="विशलिस्ट में सहेजे गए उत्पाद" /></span></div></div>
+            <div className="stat-card"><div><strong>{engagement.average_rating === null ? '—' : `${engagement.average_rating}/5`}</strong>
+              <span>{engagement.rating_count} <Copy en="verified customer ratings" hi="सत्यापित ग्राहक रेटिंग" /></span></div></div>
+          </section>
+        )}
 
         {/* MAIN CONTENT */}
         <section className="content-grid">
