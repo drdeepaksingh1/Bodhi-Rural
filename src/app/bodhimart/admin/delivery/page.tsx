@@ -64,6 +64,7 @@ export default async function DispatchPage({ searchParams }: {
       <Link href="/bodhimart/admin/delivery/slots" className="block font-semibold text-green-800 underline">
         <Copy en="Manage scheduled delivery windows" hi="तय डिलीवरी समय प्रबंधित करें" />
       </Link>
+      <Link className="block underline" href="/bodhimart/admin/delivery/applications">Review delivery partner applications</Link>
       <h1 className="text-3xl font-bold text-green-950">
         <Copy en="Assign deliveries" hi="डिलीवरी सौंपें" />
       </h1>

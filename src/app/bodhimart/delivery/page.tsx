@@ -48,6 +48,7 @@ export default async function DeliveryPartnerPage({ searchParams }: { searchPara
       <h1 className="mt-4 text-3xl font-bold text-green-950">
         <Copy en="Delivery partner" hi="डिलीवरी पार्टनर" />
       </h1>
+      <Link className="mt-2 inline-block underline" href="/bodhimart/delivery/register"><Copy en="Register as a delivery partner" hi="डिलीवरी पार्टनर पंजीकरण" /></Link>
       {offer === 'accepted' && <p role="status"><Copy en="Delivery assigned to you." hi="डिलीवरी आपको सौंपी गई है।" /></p>}
       {offer === 'rejected' && <p role="status"><Copy en="Delivery offer declined." hi="डिलीवरी ऑफ़र अस्वीकार किया गया।" /></p>}
       {offer === 'closed'  && <p role="status"><Copy en="This offer expired or is already assigned." hi="ऑफ़र समाप्त हो गया है या डिलीवरी किसी को सौंपी जा चुकी है।" /></p>}

@@ -210,6 +210,7 @@ export default function BodhiMartPage() {
           <Link href="/bodhimart/account"><Copy en="My account" hi="मेरा खाता" /></Link>
           <Link href="/bodhimart/cart"><Copy en="Shopping cart" hi="खरीदारी की टोकरी" /></Link>
           <Link href="/bodhimart/seller/register"><Copy en="Sell on BodhiMart" hi="BodhiMart पर बेचें" /></Link>
+      <Link href="/bodhimart/delivery/register"><Copy en="Register as a delivery partner" hi="डिलीवरी पार्टनर पंजीकरण" /></Link>
         </nav>
       </div>
     </main>
