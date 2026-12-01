@@ -3,6 +3,7 @@
 import { ProductCardSummary } from '../ProductCardSummary';
 
 import { Copy, useBodhiMartLanguage } from '../language';
+import { BuyerDepartment } from '../BuyerDepartment';
 import ProductPhoto from "../ProductPhoto";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -627,20 +628,11 @@ export default function BodhiMartProductsPage() {
 
   return (
     <main className={`min-h-screen bg-[#f5f4eb] ${comparedProducts.length ? "pb-24" : ""}`}>
-      {/* Hero */}
-      <section className="bg-[#173e2e] text-white">
-        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
-          <div className="max-w-3xl">
-            <h1 className="text-xl font-bold sm:text-3xl">
-              {selected ? categoryLabel(selected) : <Copy en="Shop by category" hi="श्रेणी के अनुसार खरीदें" />}
-            </h1>
-
-          </div>
-        </div>
-      </section>
+      <BuyerDepartment department={parent?.slug ?? (["hotels-restaurants", "groceries", "seeds"].includes(category) ? category : undefined)} />
 
       {/* Main */}
-      <section className="mx-auto max-w-7xl px-3 py-3 sm:px-6 sm:py-6 lg:px-8">
+      <section id="buyer-listings" className="mx-auto max-w-7xl scroll-mt-4 px-3 py-3 sm:px-6 sm:py-6 lg:px-8">
+        <h2 className="mb-3 text-xl font-extrabold text-[#06431e] sm:text-2xl">{selected ? categoryLabel(selected) : <Copy en="All products" hi="सभी उत्पाद" />}</h2>
         {/* Search and filters */}
         <div className="mb-3 rounded-xl bg-white p-3 shadow-sm">
           <nav aria-label={language === "hi" ? "श्रेणियाँ" : "Categories"} className="mb-2 flex gap-1.5 overflow-x-auto pb-2">
