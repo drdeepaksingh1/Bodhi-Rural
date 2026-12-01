@@ -8,7 +8,7 @@ import { createClient } from '../../lib/supabase/client';
 import { Copy } from './language';
 import { ProductCardSummary } from './ProductCardSummary';
 
-type Listing = { product_id: string; name: string; image_url: string | null; selling_price: number; unit: string | null; weight: number | null; brand: string | null };
+type Listing = { product_id: string; name: string; image_url: string | null; selling_price: number; mrp: number | null; unit: string | null; weight: number | null; brand: string | null };
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
 
 export default function ShopProducts() {
@@ -31,7 +31,7 @@ export default function ShopProducts() {
           return;
         }
         const { data, error } = await client.from('marketplace_public_products')
-          .select('product_id,name,image_url,selling_price,unit,weight,brand')
+          .select('product_id,name,image_url,selling_price,mrp,unit,weight,brand')
           .eq('status', 'ACTIVE')
           .in('id', ids.slice(0, 100))
           .order('created_at', { ascending: false })
@@ -50,7 +50,7 @@ export default function ShopProducts() {
   return (
     <section aria-labelledby="shop-products-heading">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 id="shop-products-heading" className="text-xl font-bold"><Copy en="In-stock products" hi="स्टॉक में उपलब्ध उत्पाद" /></h2>
+        <h2 id="shop-products-heading" className="text-2xl font-extrabold text-[#06431e]"><Copy en="Shop Today" hi="आज की खरीदारी" /></h2>
         <Link href="/bodhimart/products" className="text-sm font-semibold underline"><Copy en="View all" hi="सभी देखें" /></Link>
       </div>
       {products === null ? <p role="status"><Copy en="Loading products…" hi="उत्पाद लोड हो रहे हैं…" /></p>
@@ -66,10 +66,15 @@ export default function ShopProducts() {
                   {item.image_url?.startsWith('https://') && <ProductPhoto src={item.image_url}
                     alt="" fill sizes="(max-width: 1024px) 50vw, 25vw" className="bg-white object-contain p-2"
                     onError={(event) => { event.currentTarget.hidden = true; }} />}
+                  {item.mrp && item.mrp > item.selling_price && (
+                    <span className="absolute left-2 top-2 rounded-full bg-[#db0716] px-2 py-1 text-xs font-extrabold text-white">
+                      {Math.floor((1 - item.selling_price / item.mrp) * 100)}% <Copy en="OFF" hi="छूट" />
+                    </span>
+                  )}
                 </div>
                 <div className="space-y-1 p-2 sm:p-3">
                   <p className="line-clamp-2 text-sm font-semibold">{item.name}</p>
-                  <p className="text-sm font-bold">{money.format(item.selling_price)}{item.unit ? ' / ' + (/^(full|half)$/i.test(item.unit.trim()) ? item.unit.trim().toLowerCase() + ' portion' : item.unit.trim()) : ''}</p>
+                  <p className="text-sm font-extrabold text-[#bd101d]">{money.format(item.selling_price)}{item.unit ? ' / ' + (/^(full|half)$/i.test(item.unit.trim()) ? item.unit.trim().toLowerCase() + ' portion' : item.unit.trim()) : ''}</p>
                   <ProductCardSummary product={item} />
                 </div>
               </Link>
