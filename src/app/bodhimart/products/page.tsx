@@ -1113,7 +1113,7 @@ export default function BodhiMartProductsPage() {
       )}
 
       {comparedProducts.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-green-900/15 bg-white/95 p-4 shadow-[0_-12px_40px_rgba(20,60,38,0.12)] backdrop-blur">
+        <div className="fixed inset-x-0 bottom-[calc(3.75rem+max(0.25rem,env(safe-area-inset-bottom)))] z-40 border-t border-green-900/15 md:bottom-0 bg-white/95 p-4 shadow-[0_-12px_40px_rgba(20,60,38,0.12)] backdrop-blur">
           <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="text-sm font-bold text-[#183426]">
