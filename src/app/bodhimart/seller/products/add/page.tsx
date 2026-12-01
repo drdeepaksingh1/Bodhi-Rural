@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { ProductVideoField, PRODUCT_VIDEO_BUCKET, uploadProductVideo } from '../../ProductVideoField';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -37,6 +38,7 @@ export default function AddProductPage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [videoFile, setVideoFile] = useState<File | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState('');
   const [photoInputKey, setPhotoInputKey] = useState(0);
@@ -183,8 +185,8 @@ export default function AddProductPage() {
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      setError('Product photos must be 5 MB or smaller.');
+    if (file.size > 10 * 1024 * 1024) {
+      setError('Product photos must be 10 MB or smaller.');
       setImageFile(null);
       setImagePreviewUrl('');
       setPhotoInputKey((current) => current + 1);
@@ -201,7 +203,7 @@ export default function AddProductPage() {
     const files = Array.from(fileList || []);
 
     if (files.length > MAX_ADDITIONAL_PRODUCT_PHOTOS) {
-      setError('Choose up to seven additional product photos.');
+      setError('Choose up to nine additional product photos.');
       setGalleryFiles([]);
       setGalleryPreviewUrls([]);
       setGalleryInputKey((current) => current + 1);
@@ -210,14 +212,14 @@ export default function AddProductPage() {
 
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
     const invalidFile = files.find(
-      (file) => !allowedTypes.includes(file.type) || file.size > 5 * 1024 * 1024
+      (file) => !allowedTypes.includes(file.type) || file.size > 10 * 1024 * 1024
     );
 
     if (invalidFile) {
       setError(
         !allowedTypes.includes(invalidFile.type)
           ? 'Choose JPG, PNG, or WebP product photos.'
-          : 'Each product photo must be 5 MB or smaller.'
+          : 'Each product photo must be 10 MB or smaller.'
       );
       setGalleryFiles([]);
       setGalleryPreviewUrls([]);
@@ -231,8 +233,8 @@ export default function AddProductPage() {
 
   function validateForm() {
     const photoCount = galleryFiles.length + Number(Boolean(imageFile || form.image_url.trim()));
-    if (photoCount < 3) return 'Add at least three product photos. Five photos are recommended.';
-    if (photoCount > 8) return 'Use eight or fewer product photos.';
+    if (photoCount < 5) return 'Add at least five product photos.';
+    if (photoCount > 10) return 'Use ten or fewer product photos.';
     if (!form.name.trim()) {
       return 'Product name is required.';
     }
@@ -247,8 +249,8 @@ export default function AddProductPage() {
       return 'Please select a category.';
     }
 
-    if (imageFile && imageFile.size > 5 * 1024 * 1024) {
-      return 'Product photos must be 5 MB or smaller.';
+    if (imageFile && imageFile.size > 10 * 1024 * 1024) {
+      return 'Product photos must be 10 MB or smaller.';
     }
 
     if (form.image_url.trim()) {
@@ -343,6 +345,7 @@ export default function AddProductPage() {
 
     setSaving(true);
     const uploadedPhotoPaths: string[] = [];
+    let uploadedVideoPath: string | null = null;
 
     try {
       const {
@@ -355,6 +358,8 @@ export default function AddProductPage() {
         );
       }
 
+      if (videoFile) uploadedVideoPath = await uploadProductVideo(supabase, user.id, videoFile);
+      const videoPath = uploadedVideoPath;
       let productImageUrl = form.image_url.trim() || null;
 
       if (imageFile) {
@@ -403,6 +408,7 @@ export default function AddProductPage() {
             image_url: productImageUrl,
             external_url: form.external_url.trim() || null,
             image_gallery: galleryUrls,
+            video_path: videoPath,
             description:
               form.description.trim() || null,
             brand: form.brand.trim() || null,
@@ -440,6 +446,8 @@ export default function AddProductPage() {
       }
 
       uploadedPhotoPaths.length = 0;
+      uploadedVideoPath = null;
+      setVideoFile(null);
 
       setMessage(
         `Product created successfully. Product ID: ${data.product_id}`
@@ -469,6 +477,9 @@ export default function AddProductPage() {
       setGalleryPreviewUrls([]);
       setGalleryInputKey((current) => current + 1);
     } catch (err: any) {
+      if (uploadedVideoPath) {
+        await supabase.storage.from(PRODUCT_VIDEO_BUCKET).remove([uploadedVideoPath]);
+      }
       if (uploadedPhotoPaths.length > 0) {
         try {
           await removeMarketplaceProductPhotos(supabase, uploadedPhotoPaths);
@@ -738,11 +749,11 @@ export default function AddProductPage() {
                 style={inputStyle}
               />
               <p style={{ margin: '6px 0 0', color: '#6b7280', fontSize: 12 }}>
-                Choose a JPG, PNG, or WebP photo up to 5 MB.
+                Choose a JPG, PNG, or WebP photo up to 10 MB.
               </p>
             </Field>
 
-            <Field label="Add more product angles">
+            <Field label="Upload Images · 5–10 product photos">
               <input
                 key={galleryInputKey}
                 type="file"
@@ -754,7 +765,7 @@ export default function AddProductPage() {
                 style={inputStyle}
               />
               <p style={{ margin: '6px 0 0', color: '#6b7280', fontSize: 12 }}>
-                Select up to seven extra JPG, PNG, or WebP photos, 5 MB each.
+                Select up to nine extra JPG, PNG, or WebP photos, 10 MB each.
                 If no main photo is set, the first selected photo becomes the cover.
               </p>
               {galleryPreviewUrls.length > 0 && (
@@ -848,6 +859,10 @@ export default function AddProductPage() {
           </Section>
 
           {/* Quantity */}
+          <div className="mb-5">
+            <ProductVideoField file={videoFile} onChange={setVideoFile} client={supabase} disabled={saving} />
+          </div>
+
           <Section title="Product Measurement">
             <div className="form-grid">
               <Field label="Pack or measurement unit *">
