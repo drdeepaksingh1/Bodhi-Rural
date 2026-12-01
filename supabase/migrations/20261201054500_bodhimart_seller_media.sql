@@ -11,7 +11,14 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values ('bodhimart-product-videos', 'bodhimart-product-videos', false, 52428800, array['video/mp4']);
 
 create policy "Product video owner can upload" on storage.objects for insert to authenticated
-with check (bucket_id = 'bodhimart-product-videos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+with check (
+  bucket_id = 'bodhimart-product-videos'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+  and exists (
+    select 1 from public.marketplace_sellers
+    where user_id = (select auth.uid()) and status = 'ACTIVE'
+  )
+);
 
 create policy "Product video owner can read" on storage.objects for select to authenticated
 using (bucket_id = 'bodhimart-product-videos' and (storage.foldername(name))[1] = (select auth.uid())::text);
