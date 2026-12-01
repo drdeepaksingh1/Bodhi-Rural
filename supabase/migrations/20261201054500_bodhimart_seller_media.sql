@@ -1,6 +1,4 @@
-alter table public.marketplace_products
-  add column if not exists video_path text;
-
+alter table public.marketplace_products add column if not exists video_path text;
 alter table public.marketplace_products
   drop constraint if exists marketplace_products_image_gallery_limit_check,
   add constraint marketplace_products_image_gallery_limit_check
@@ -18,5 +16,11 @@ with check (
   and exists (
     select 1 from public.marketplace_sellers
     where user_id = (select auth.uid()) and status = 'ACTIVE'
+  )
 );
-)
+
+create policy "Product video owner can read" on storage.objects for select to authenticated
+using (bucket_id = 'bodhimart-product-videos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+create policy "Product video owner can remove" on storage.objects for delete to authenticated
+using (bucket_id = 'bodhimart-product-videos' and (storage.foldername(name))[1] = (select auth.uid())::text);
