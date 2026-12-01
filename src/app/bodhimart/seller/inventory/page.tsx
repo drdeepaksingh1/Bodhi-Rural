@@ -446,14 +446,14 @@ export default function SellerInventoryPage() {
     <main
       style={{
         minHeight: '100vh',
-        background: '#f5f8f5',
+        background: '#fbf6e9',
         padding: '32px 20px 60px',
       }}
     >
       <div style={{ maxWidth: 1200, margin: '0 auto' }}>
         <div
           style={{
-            background: '#145c2b',
+            background: '#06432e',
             color: '#fff',
             borderRadius: 18,
             padding: '24px 28px',
@@ -496,7 +496,7 @@ export default function SellerInventoryPage() {
                 style={{
                   ...headerButton,
                   background: '#fff',
-                  color: '#145c2b',
+                  color: '#06432e',
                 }}
               >
                 <Copy en="Dashboard" hi="डैशबोर्ड" />
@@ -657,7 +657,7 @@ export default function SellerInventoryPage() {
                               color:
                                 available <= 0
                                   ? '#dc2626'
-                                  : '#145c2b',
+                                  : '#06432e',
                             }}
                           >
                             {available}
@@ -896,7 +896,7 @@ export default function SellerInventoryPage() {
                 disabled={saving}
                 style={{
                   ...saveButton,
-                  background: saving ? '#9ca3af' : '#145c2b',
+                  background: saving ? '#9ca3af' : '#06432e',
                   cursor: saving ? 'not-allowed' : 'pointer',
                 }}
               >
@@ -1089,7 +1089,7 @@ function SummaryCard({
             ? '#dc2626'
             : warning
               ? '#d97706'
-              : '#145c2b',
+              : '#06432e',
         }}
       >
         {value.toLocaleString('en-IN')}
@@ -1202,7 +1202,7 @@ const refreshButton: React.CSSProperties = {
 const adjustButton: React.CSSProperties = {
   border: 0,
   background: '#eef6ef',
-  color: '#145c2b',
+  color: '#06432e',
   padding: '8px 12px',
   borderRadius: 8,
   cursor: 'pointer',
@@ -1211,7 +1211,7 @@ const adjustButton: React.CSSProperties = {
 };
 
 const bottomLink: React.CSSProperties = {
-  color: '#145c2b',
+  color: '#06432e',
   textDecoration: 'none',
   fontWeight: 600,
 };
