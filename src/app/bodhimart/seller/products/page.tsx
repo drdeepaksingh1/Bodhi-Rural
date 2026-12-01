@@ -227,7 +227,7 @@ export default function SellerProductsPage() {
     <main
       style={{
         minHeight: '100vh',
-        background: '#f5f8f5',
+        background: '#fbf6e9',
         padding: '32px 20px 60px',
       }}
     >
@@ -240,7 +240,7 @@ export default function SellerProductsPage() {
         {/* Header */}
         <div
           style={{
-            background: '#145c2b',
+            background: '#06432e',
             color: '#fff',
             borderRadius: 18,
             padding: '24px 28px',
@@ -315,7 +315,7 @@ export default function SellerProductsPage() {
                 href="/bodhimart/seller/products/add"
                 style={{
                   background: '#fff',
-                  color: '#145c2b',
+                  color: '#06432e',
                   padding: '10px 16px',
                   borderRadius: 10,
                   textDecoration: 'none',
@@ -540,7 +540,7 @@ export default function SellerProductsPage() {
                   href="/bodhimart/seller/products/add"
                   style={{
                     display: 'inline-block',
-                    background: '#145c2b',
+                    background: '#06432e',
                     color: '#fff',
                     padding: '11px 18px',
                     borderRadius: 9,
@@ -718,7 +718,7 @@ export default function SellerProductsPage() {
                             padding: '7px 11px',
                             borderRadius: 8,
                             background: '#eef6ef',
-                            color: '#145c2b',
+                            color: '#06432e',
                             textDecoration: 'none',
                             fontWeight: 700,
                             fontSize: 13,
@@ -749,7 +749,7 @@ export default function SellerProductsPage() {
           <Link
             href="/bodhimart/seller/dashboard"
             style={{
-              color: '#145c2b',
+              color: '#06432e',
               textDecoration: 'none',
               fontWeight: 600,
             }}
@@ -821,7 +821,7 @@ function SummaryCard({
         style={{
           fontSize: 28,
           fontWeight: 800,
-          color: '#145c2b',
+          color: '#06432e',
         }}
       >
         {value}
@@ -880,7 +880,7 @@ const tdStyle: React.CSSProperties = {
 };
 
 const bottomLinkStyle: React.CSSProperties = {
-  color: '#145c2b',
+  color: '#06432e',
   textDecoration: 'none',
   fontWeight: 600,
 };

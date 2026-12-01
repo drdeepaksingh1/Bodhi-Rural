@@ -247,8 +247,8 @@ export default function BodhiMartOrdersPage() {
   }, [loadOrders]);
 
   return (
-    <main className="min-h-screen bg-[#f6f8f5] text-[#183426]">
-      <section className="bg-green-900 text-white">
+    <main className="min-h-screen bg-[#f5f4eb] text-[#183426]">
+      <section className="bg-[#173e2e] text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-10 sm:px-6 lg:px-8">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-green-200">BodhiMart</p>

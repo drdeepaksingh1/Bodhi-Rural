@@ -3,6 +3,7 @@
 import { ProductCardSummary } from '../ProductCardSummary';
 
 import { Copy, useBodhiMartLanguage } from '../language';
+import { BuyerDepartment } from '../BuyerDepartment';
 import ProductPhoto from "../ProductPhoto";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -626,21 +627,12 @@ export default function BodhiMartProductsPage() {
   }
 
   return (
-    <main className={`min-h-screen bg-gray-50 ${comparedProducts.length ? "pb-24" : ""}`}>
-      {/* Hero */}
-      <section className="bg-green-800 text-white">
-        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
-          <div className="max-w-3xl">
-            <h1 className="text-xl font-bold sm:text-3xl">
-              <Copy en="Shop Rural Products" hi="ग्रामीण उत्पाद खरीदें" />
-            </h1>
-
-          </div>
-        </div>
-      </section>
+    <main className={`min-h-screen bg-[#f5f4eb] ${comparedProducts.length ? "pb-24" : ""}`}>
+      <BuyerDepartment department={parent?.slug ?? (["hotels-restaurants", "groceries", "seeds"].includes(category) ? category : undefined)} />
 
       {/* Main */}
-      <section className="mx-auto max-w-7xl px-3 py-3 sm:px-6 sm:py-6 lg:px-8">
+      <section id="buyer-listings" className="mx-auto max-w-7xl scroll-mt-4 px-3 py-3 sm:px-6 sm:py-6 lg:px-8">
+        <h2 className="mb-3 text-xl font-extrabold text-[#06431e] sm:text-2xl">{selected ? categoryLabel(selected) : <Copy en="All products" hi="सभी उत्पाद" />}</h2>
         {/* Search and filters */}
         <div className="mb-3 rounded-xl bg-white p-3 shadow-sm">
           <nav aria-label={language === "hi" ? "श्रेणियाँ" : "Categories"} className="mb-2 flex gap-1.5 overflow-x-auto pb-2">
@@ -668,7 +660,7 @@ export default function BodhiMartProductsPage() {
                 onChange={(e) =>
                   setSearch(e.target.value)
                 }
-                placeholder="Search product, SKU or brand..."
+                placeholder={language === "hi" ? "उत्पाद, SKU या ब्रांड खोजें" : "Search products, SKUs or brands"}
                 className="w-full rounded-lg border border-gray-300 px-2! py-2! my-0! text-sm outline-none focus:border-green-600 focus:ring-2 focus:ring-green-100"
               />
             </div>
@@ -1113,7 +1105,7 @@ export default function BodhiMartProductsPage() {
       )}
 
       {comparedProducts.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-green-900/15 bg-white/95 p-4 shadow-[0_-12px_40px_rgba(20,60,38,0.12)] backdrop-blur">
+        <div className="fixed inset-x-0 bottom-[calc(3.75rem+max(0.25rem,env(safe-area-inset-bottom)))] z-40 border-t border-green-900/15 md:bottom-0 bg-white/95 p-4 shadow-[0_-12px_40px_rgba(20,60,38,0.12)] backdrop-blur">
           <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="text-sm font-bold text-[#183426]">

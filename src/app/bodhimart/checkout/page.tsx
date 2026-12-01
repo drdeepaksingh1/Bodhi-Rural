@@ -274,10 +274,10 @@ export default function BodhiMartCheckoutPage() {
     } finally { setSubmitting(false); }
   }
 
-  if (loading) return <main className="min-h-screen bg-gray-50 p-12 text-center text-gray-600"><Copy en="Preparing checkout…" hi="चेकआउट तैयार हो रहा है…" /></main>;
+  if (loading) return <main className="min-h-screen bg-[#f5f4eb] p-12 text-center text-gray-600"><Copy en="Preparing checkout…" hi="चेकआउट तैयार हो रहा है…" /></main>;
 
   if (order) return (
-    <main className="min-h-screen bg-gray-50 px-4 py-16">
+    <main className="min-h-screen bg-[#f5f4eb] px-4 py-16">
       <section className="mx-auto max-w-2xl rounded-2xl bg-white p-8 text-center shadow-sm">
         <div className="text-5xl text-green-700">✓</div>
         <h1 className="mt-4 text-2xl font-bold"><Copy en="Order placed" hi="ऑर्डर हो गया" /></h1>
@@ -299,7 +299,7 @@ export default function BodhiMartCheckoutPage() {
   );
 
   if (!items.length) return (
-    <main className="min-h-screen bg-gray-50 px-4 py-16 text-center">
+    <main className="min-h-screen bg-[#f5f4eb] px-4 py-16 text-center">
       <h1 className="text-2xl font-bold"><Copy en="Your cart is empty" hi="आपकी टोकरी खाली है" /></h1>
       {error && <p className="mt-3 text-red-700">{error}</p>}
       <Link className="mt-6 inline-block rounded-lg bg-green-700 px-5 py-3 text-white" href="/bodhimart/cart"><Copy en="Return to cart" hi="टोकरी पर लौटें" /></Link>
@@ -308,7 +308,7 @@ export default function BodhiMartCheckoutPage() {
 
   const selectedAddress = addresses.find((item) => item.id === addressId);
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-10">
+    <main className="min-h-screen bg-[#f5f4eb] px-4 py-10">
       <div className="mx-auto max-w-6xl">
         <Link href="/bodhimart/cart" className="text-sm font-semibold text-green-800 hover:underline">← Back to cart</Link>
         <h1 className="mt-4 text-3xl font-bold text-gray-900"><Copy en="Checkout" hi="चेकआउट" /></h1>

@@ -41,14 +41,14 @@ export function SiteLanguage({ children }: { children: ReactNode }) {
   return (
     <LanguageContext.Provider value={language}>
         <div className="mx-auto flex max-w-[1320px] justify-end px-4 py-2 print:hidden">
-          <label className="flex items-center gap-3 text-sm font-semibold">
-            <Copy en="Language" hi="भाषा" />
-            <select className="min-h-11 rounded-lg border border-gray-300 bg-white px-3"
-              value={language} onChange={(event) => changeLanguage(event.target.value === 'hi' ? 'hi' : 'en')}>
-              <option value="en" lang="en">English</option>
-              <option value="hi" lang="hi">हिन्दी</option>
-            </select>
-          </label>
+          <div role="group" aria-label="Language" className="inline-flex rounded-full border border-[#d3e8d5] bg-white p-0.5 text-sm font-bold text-[#073719] shadow-sm">
+            {([{ code: 'hi', label: 'हिंदी' }, { code: 'en', label: 'English' }] as const).map(({ code, label }) => (
+              <button key={code} type="button" lang={code} aria-pressed={language === code} onClick={() => changeLanguage(code)}
+                className={'min-h-10 rounded-full px-4 focus-visible:outline focus-visible:outline-offset-2 ' + (language === code ? 'bg-[#ffdf00]' : 'hover:bg-[#edf7e8]')}>
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
         {children}
     </LanguageContext.Provider>

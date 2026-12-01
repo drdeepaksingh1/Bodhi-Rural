@@ -355,7 +355,7 @@ export default function BodhiMartCartPage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-gray-50 px-4 py-12">
+      <main className="min-h-screen bg-[#f5f4eb] px-4 py-12">
         <div className="mx-auto max-w-6xl">
           <div className="rounded-2xl bg-white p-12 text-center shadow-sm">
             <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-green-700" />
@@ -371,7 +371,7 @@ export default function BodhiMartCartPage() {
 
   if (error && !cartId) {
     return (
-      <main className="min-h-screen bg-gray-50 px-4 py-12">
+      <main className="min-h-screen bg-[#f5f4eb] px-4 py-12">
         <div className="mx-auto max-w-4xl">
           <div className="rounded-2xl bg-white p-10 text-center shadow-sm">
             <div className="text-5xl">🛒</div>
@@ -397,7 +397,7 @@ export default function BodhiMartCartPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-[#f5f4eb] px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
         {/* Header */}
         <div className="mb-8">
@@ -453,11 +453,11 @@ export default function BodhiMartCartPage() {
                 return (
                   <div
                     key={item.id}
-                    className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"
+                    className="rounded-2xl border border-[#e3e8df] bg-white p-3 shadow-sm sm:p-5"
                   >
-                    <div className="flex flex-col gap-5 sm:flex-row">
+                    <div className="flex gap-3 sm:gap-5">
                       {/* Product Icon */}
-                      <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-green-50 to-amber-50 text-4xl">
+                      <div className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-green-50 to-amber-50 text-3xl sm:size-28 sm:text-4xl">
                         🌾
                       </div>
 

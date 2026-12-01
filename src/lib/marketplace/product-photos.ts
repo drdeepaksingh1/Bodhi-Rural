@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-export const MAX_ADDITIONAL_PRODUCT_PHOTOS = 7;
+export const MAX_ADDITIONAL_PRODUCT_PHOTOS = 9;
 
 const PHOTO_BUCKET = 'bodhimart-product-images';
 
@@ -31,7 +31,7 @@ export function marketplaceProductPhotoPathFromUrl(
 async function compressMarketplacePhoto(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   try {
-    const size = Math.min(1200, Math.max(bitmap.width, bitmap.height));
+    const size = Math.min(1600, Math.max(bitmap.width, bitmap.height));
     const scale = Math.min(size / bitmap.width, size / bitmap.height);
     const width = bitmap.width * scale;
     const height = bitmap.height * scale;
@@ -43,7 +43,7 @@ async function compressMarketplacePhoto(file: File): Promise<Blob> {
     context.fillStyle = '#fff';
     context.fillRect(0, 0, size, size);
     context.drawImage(bitmap, (size - width) / 2, (size - height) / 2, width, height);
-    const result = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.84));
+    const result = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.90));
     if (!result || result.type !== 'image/webp') throw new Error('This browser could not convert the photo to WebP.');
     return result;
   } finally {
@@ -62,8 +62,8 @@ export async function uploadMarketplaceProductPhoto(
     throw new Error('Choose a JPG, PNG, or WebP product photo.');
   }
 
-  if (file.size > 5 * 1024 * 1024) {
-    throw new Error('Product photos must be 5 MB or smaller.');
+  if (file.size > 10 * 1024 * 1024) {
+    throw new Error('Product photos must be 10 MB or smaller.');
   }
 
   const photo = await compressMarketplacePhoto(file);
