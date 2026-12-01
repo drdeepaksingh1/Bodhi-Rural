@@ -15,6 +15,7 @@ const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR
 const dates = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' });
 const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' });
 const msPerDay = 86_400_000;
+const kolkataOffset = 330 * 60_000;
 
 export function SellerOverview({ view }: { view: View }) {
   const [data, setData] = useState<Data | null>(null);
@@ -37,8 +38,8 @@ export function SellerOverview({ view }: { view: View }) {
           result.rating = rating;
         }
         if (view === 'analytics' || view === 'revenue') {
-          const start = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00+05:30');
-          start.setTime(start.getTime() - 29 * msPerDay);
+          const kolkataMidnight = Math.floor((Date.now() + kolkataOffset) / msPerDay) * msPerDay - kolkataOffset;
+          const start = new Date(kolkataMidnight - 29 * msPerDay);
           for (let offset = 0; !controller.signal.aborted; offset += 500) {
             const { data: rows, error } = await client.from('marketplace_seller_orders')
               .select('id,seller_order_number,seller_amount,created_at,status')
