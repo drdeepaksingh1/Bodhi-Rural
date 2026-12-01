@@ -198,37 +198,30 @@ export default function AddProductPage() {
     setImagePreviewUrl(URL.createObjectURL(file));
   }
 
-  function handleGallerySelection(fileList: FileList | null) {
-    setError('');
-    const files = Array.from(fileList || []);
+  const coverCount = Number(Boolean(imageFile || form.image_url.trim()));
+  const galleryCount = galleryFiles.length;
 
-    if (files.length > MAX_ADDITIONAL_PRODUCT_PHOTOS) {
-      setError('Choose up to nine additional product photos.');
-      setGalleryFiles([]);
-      setGalleryPreviewUrls([]);
-      setGalleryInputKey((current) => current + 1);
-      return;
-    }
-
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-    const invalidFile = files.find(
-      (file) => !allowedTypes.includes(file.type) || file.size > 10 * 1024 * 1024
-    );
-
-    if (invalidFile) {
-      setError(
-        !allowedTypes.includes(invalidFile.type)
-          ? 'Choose JPG, PNG, or WebP product photos.'
-          : 'Each product photo must be 10 MB or smaller.'
-      );
-      setGalleryFiles([]);
-      setGalleryPreviewUrls([]);
-      setGalleryInputKey((current) => current + 1);
-      return;
-    }
-
+  function replaceGalleryFiles(files: File[]) {
     setGalleryFiles(files);
     setGalleryPreviewUrls(files.map((file) => URL.createObjectURL(file)));
+  }
+
+  function handleGallerySelection(fileList: FileList | null) {
+    if (!fileList?.length) return;
+    setError('');
+    setGalleryInputKey((current) => current + 1);
+    const incoming = Array.from(fileList);
+    if (incoming.some((file) => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || !file.size || file.size > 10 * 1024 * 1024)) {
+      setError('Choose JPG, PNG, or WebP photos up to 10 MB each.');
+      return;
+    }
+    const files = new Map(galleryFiles.map((file) => [`${file.name}:${file.size}:${file.lastModified}`, file]));
+    for (const file of incoming) files.set(`${file.name}:${file.size}:${file.lastModified}`, file);
+    if (files.size + coverCount > MAX_ADDITIONAL_PRODUCT_PHOTOS + 1) {
+      setError('A product can have up to ten photos, including its cover.');
+      return;
+    }
+    replaceGalleryFiles(Array.from(files.values()));
   }
 
   function validateForm() {
@@ -508,7 +501,7 @@ export default function AddProductPage() {
       <main
         style={{
           minHeight: '100vh',
-          background: '#f5f8f5',
+          background: '#fbf6e9',
           padding: 40,
           textAlign: 'center',
         }}
@@ -522,7 +515,7 @@ export default function AddProductPage() {
     <main
       style={{
         minHeight: '100vh',
-        background: '#f5f8f5',
+        background: '#fbf6e9',
         padding: '32px 20px 60px',
       }}
     >
@@ -535,7 +528,7 @@ export default function AddProductPage() {
         {/* Header */}
         <div
           style={{
-            background: '#145c2b',
+            background: '#06432e',
             color: '#fff',
             borderRadius: 18,
             padding: '24px 28px',
@@ -609,7 +602,7 @@ export default function AddProductPage() {
                 href="/bodhimart/seller/dashboard"
                 style={{
                   background: '#fff',
-                  color: '#145c2b',
+                  color: '#06432e',
                   padding: '10px 16px',
                   borderRadius: 10,
                   textDecoration: 'none',
@@ -753,17 +746,12 @@ export default function AddProductPage() {
               </p>
             </Field>
 
-            <Field label="Upload Images · 5–10 product photos">
-              <input
-                key={galleryInputKey}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                multiple
-                onChange={(e) =>
-                  handleGallerySelection(e.currentTarget.files)
-                }
-                style={inputStyle}
-              />
+            <Field label={`Upload Images · ${coverCount + galleryCount}/10 photos`}>
+              <label className="flex min-h-20 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[#789583] bg-[#fffaf0] text-sm font-semibold text-[#06432e] focus-within:ring">
+                <span className="text-xl" aria-hidden="true">+</span> Add photos
+                <input key={galleryInputKey} type="file" accept="image/jpeg,image/png,image/webp" multiple
+                  disabled={saving} className="sr-only" onChange={(event) => handleGallerySelection(event.currentTarget.files)} />
+              </label>
               <p style={{ margin: '6px 0 0', color: '#6b7280', fontSize: 12 }}>
                 Select up to nine extra JPG, PNG, or WebP photos, 10 MB each.
                 If no main photo is set, the first selected photo becomes the cover.
@@ -771,8 +759,8 @@ export default function AddProductPage() {
               {galleryPreviewUrls.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-3">
                   {galleryPreviewUrls.map((url, index) => (
-                    <Image
-                      key={url}
+                    <div key={url} className="relative">
+                      <Image
                       src={url}
                       alt={`Additional product photo ${index + 1}`}
                       width={96}
@@ -781,6 +769,10 @@ export default function AddProductPage() {
                       unoptimized
                       className="h-[76px] w-24 rounded-lg border border-gray-200 bg-white object-contain p-1"
                     />
+                      <button type="button" disabled={saving} aria-label={`Remove new photo ${index + 1}`}
+                        onClick={() => replaceGalleryFiles(galleryFiles.filter((_, position) => position !== index))}
+                        className="absolute right-0 top-0 grid size-6 place-items-center rounded-full bg-white font-bold text-[#06432e] shadow">×</button>
+                    </div>
                   ))}
                 </div>
               )}
@@ -1128,7 +1120,7 @@ export default function AddProductPage() {
                 border: 0,
                 background: saving
                   ? '#9ca3af'
-                  : '#145c2b',
+                  : '#06432e',
                 color: '#fff',
                 padding: '12px 24px',
                 borderRadius: 10,
@@ -1185,7 +1177,7 @@ function Section({
         style={{
           margin: '0 0 20px',
           fontSize: 19,
-          color: '#145c2b',
+          color: '#06432e',
         }}
       >
         {title}
