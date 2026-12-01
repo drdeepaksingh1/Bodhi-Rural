@@ -18,4 +18,5 @@ with check (
   and exists (
     select 1 from public.marketplace_sellers
     where user_id = (select auth.uid()) and status = 'ACTIVE'
-  )
+);
+)
