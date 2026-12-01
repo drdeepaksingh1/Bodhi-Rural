@@ -626,13 +626,13 @@ export default function BodhiMartProductsPage() {
   }
 
   return (
-    <main className={`min-h-screen bg-gray-50 ${comparedProducts.length ? "pb-24" : ""}`}>
+    <main className={`min-h-screen bg-[#f5f4eb] ${comparedProducts.length ? "pb-24" : ""}`}>
       {/* Hero */}
-      <section className="bg-green-800 text-white">
+      <section className="bg-[#173e2e] text-white">
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
           <div className="max-w-3xl">
             <h1 className="text-xl font-bold sm:text-3xl">
-              <Copy en="Shop Rural Products" hi="ग्रामीण उत्पाद खरीदें" />
+              {selected ? categoryLabel(selected) : <Copy en="Shop by category" hi="श्रेणी के अनुसार खरीदें" />}
             </h1>
 
           </div>
@@ -668,7 +668,7 @@ export default function BodhiMartProductsPage() {
                 onChange={(e) =>
                   setSearch(e.target.value)
                 }
-                placeholder="Search product, SKU or brand..."
+                placeholder={language === "hi" ? "उत्पाद, SKU या ब्रांड खोजें" : "Search products, SKUs or brands"}
                 className="w-full rounded-lg border border-gray-300 px-2! py-2! my-0! text-sm outline-none focus:border-green-600 focus:ring-2 focus:ring-green-100"
               />
             </div>
