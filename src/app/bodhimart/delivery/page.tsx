@@ -53,7 +53,7 @@ async function recordPickup(form: FormData) {
 
 export default async function DeliveryPartnerPage({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
-  const view = params.view && Object.hasOwn(titles, params.view) ? params.view as keyof typeof titles : 'orders';
+  const view = typeof params.view === 'string' && Object.hasOwn(titles, params.view) ? params.view as keyof typeof titles : 'orders';
   const client = await createClient();
   const { data: { user } } = await client.auth.getUser();
 
@@ -79,7 +79,7 @@ export default async function DeliveryPartnerPage({ searchParams }: { searchPara
   const deliveries = (data ?? []) as Delivery[];
   const history = deliveries.filter(item => item.order_status === 'DELIVERED');
   const ongoing = deliveries.filter(item => item.order_status !== 'DELIVERED');
-  const order = params.order && params.order.length <= 100 ? params.order : '';
+  const order = typeof params.order === 'string' && params.order.length <= 100 ? params.order : '';
   const lookupOffers = view === 'orders' || view === 'accept';
   const offerResult = lookupOffers ? await client.rpc('bodhimart_my_delivery_offers') : null;
   const offers = (offerResult?.data ?? []) as Offer[];
@@ -96,7 +96,7 @@ export default async function DeliveryPartnerPage({ searchParams }: { searchPara
         {view !== 'orders' && <Link href={base} aria-label="Back to orders"><ArrowLeft size={21} /></Link>}
         <h1 className="text-2xl font-extrabold">{titles[view]}</h1>
       </header>
-      {params.offer && Object.hasOwn(offerMessage, params.offer) && <p role="status" className={panel}>{offerMessage[params.offer as keyof typeof offerMessage]}</p>}
+      {typeof params.offer === 'string' && Object.hasOwn(offerMessage, params.offer) && <p role="status" className={panel}>{offerMessage[params.offer as keyof typeof offerMessage]}</p>}
 
       {view === 'orders' && <>
         <nav aria-label="Delivery order status" className="grid grid-cols-3 gap-2 text-center text-sm">
@@ -152,7 +152,7 @@ export default async function DeliveryPartnerPage({ searchParams }: { searchPara
           <Link className={outline} href={route('collection', order)}>View payment status</Link>
         </section>}
         {view === 'collection' && <section className={panel + ' space-y-3'}>
-          <h2 className="flex items-center gap-2 font-bold">{trip.payment_status === 'PAID' ? <CircleCheck size={21} /> : <QrCode size={21} />} {trip.payment_status === 'PAID' ? 'Payment verified' : 'Collection status'}</h2>
+          <h2 className="flex items-center gap-2 font-bold">{trip.payment_status === 'PAID' ? <CircleCheck size={21} /> : <QrCode size={21} />} {trip.payment_status === 'PAID' ? 'Order recorded as paid' : 'Collection status'}</h2>
           <p>Order total <strong>{money.format(trip.total_amount)}</strong></p>
           <p>Payment status <strong>{trip.payment_status.replaceAll('_', ' ')}</strong></p>
           {trip.payment_status !== 'PAID' && <p className="rounded-lg bg-[#f4edd9] p-3 text-sm">A verified collection QR is unavailable for this order.</p>}
@@ -160,7 +160,7 @@ export default async function DeliveryPartnerPage({ searchParams }: { searchPara
         </section>}
       </> : <p className={panel}>{tripResult?.error ? 'Trip details could not load.' : 'This trip is unavailable. Open an active assignment from Ongoing orders.'}</p>)}
 
-      {view === 'earnings' && <><div className="rounded-2xl bg-[#06492f] p-5 text-white"><h2 className="font-bold">Completed Deliveries</h2><p className="mt-2 text-3xl font-black">{history.length}</p></div><p className={panel}>Partner earnings are unavailable until trip fees are recorded.</p><TripList items={history} /></>}
+      {view === 'earnings' && <><div className="rounded-2xl bg-[#06492f] p-5 text-white"><h2 className="font-bold">Recent Completed Deliveries</h2><p className="mt-2 text-3xl font-black">{history.length}</p></div><p className={panel}>Partner earnings are unavailable until trip fees are recorded.</p><TripList items={history} /></>}
       {view === 'wallet' && <><div className="rounded-2xl bg-[#06492f] p-5 text-white"><Wallet size={22} aria-hidden="true" /><h2 className="mt-2 font-bold">Wallet Balance</h2><p className="mt-2 text-xl font-bold">Unavailable</p></div><section className={panel}><h2 className="font-bold">Payout Ledger</h2><p className="mt-2">Payouts and ledger entries are unavailable.</p></section></>}
       {view === 'history' && <TripList items={history} />}
     </main>
