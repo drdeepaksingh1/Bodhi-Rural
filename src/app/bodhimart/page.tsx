@@ -132,11 +132,6 @@ const departments = [
     "hi": "पशुपालन"
   },
   {
-    "slug": "equipment",
-    "en": "Farm Equipment",
-    "hi": "कृषि उपकरण"
-  },
-  {
     "slug": "food-products",
     "en": "Food Products",
     "hi": "खाद्य उत्पाद"
@@ -168,20 +163,22 @@ export default function BodhiMartPage() {
             <label htmlFor="mart-search" className="sr-only"><Copy en="Search products" hi="उत्पाद खोजें" /></label>
             <Search size={20} className="ml-2 shrink-0" aria-hidden="true" />
             <input id="mart-search" name="search" type="search" maxLength={100}
-              className="min-w-0 flex-1 bg-white px-1 py-2" placeholder="Search rice, seeds, notebooks…" />
+              className="min-w-0 flex-1 bg-white px-1 py-2" placeholder="Search meals, groceries, seeds…" />
             <button className="min-h-11 rounded-xl bg-[#f5c65a] px-3 font-semibold"><Copy en="Search" hi="खोजें" /></button>
           </form>
-          <nav aria-label="Shop by category" className="mt-4 flex gap-2 overflow-x-auto pb-3 md:[display:grid] md:grid-cols-3 lg:grid-cols-5">
-            {departments.map(({ slug, en, hi }) => (
-              <Link key={slug} href={'/bodhimart/products?category=' + slug} className="flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-white/35 px-3 py-2 text-center text-sm font-semibold hover:bg-white/10">
-                <Copy en={en} hi={hi} />
+          <nav aria-label="Shop by category" className="mt-4 grid grid-cols-2 gap-2 pb-3 sm:grid-cols-4">
+            {categories.slice(0, 4).map(({ name, hindi, href, icon: Icon, color }) => (
+              <Link key={href} href={href} className="flex min-h-20 flex-col items-start justify-center gap-2 rounded-xl bg-white p-3 text-sm font-semibold text-[#173b2b] hover:bg-[#fff8e9] focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-white">
+                <span className={`rounded-lg p-2 ${color}`}><Icon size={20} aria-hidden="true" /></span>
+                <Copy en={name} hi={hindi.name} />
               </Link>
             ))}
           </nav>
-          <nav aria-label="Other shopping categories" className="flex flex-wrap gap-x-4 gap-y-2 pb-3 text-sm underline underline-offset-4">
-            {categories.filter(({ href }) => !href.endsWith('=seeds') && !href.endsWith('=poultry')).map(({ name, hindi, href }) => (
-              <Link key={href} href={href}><Copy en={name} hi={hindi.name} /></Link>
+          <nav aria-label="Farm and rural departments" className="flex flex-wrap gap-x-4 gap-y-2 pb-3 text-sm underline underline-offset-4">
+            {departments.map(({ slug, en, hi }) => (
+              <Link key={slug} href={'/bodhimart/products?category=' + slug}><Copy en={en} hi={hi} /></Link>
             ))}
+            <Link href="/bodhimart/products?category=feed"><Copy en="Feed & nutrition" hi="चारा और पोषण" /></Link>
           </nav>
           <p className="text-xs text-white/80"><Copy en="Stock varies by category." hi="उपलब्धता श्रेणी के अनुसार बदलती है।" /></p>
         </div>
@@ -189,7 +186,7 @@ export default function BodhiMartPage() {
 
       <div className="mx-auto max-w-6xl space-y-8 px-4 py-5 sm:px-8">
         <section className="rounded-3xl bg-[#173b2b] px-6 py-10 text-[#fff8e9] sm:px-10">
-          <h2 className="max-w-xl text-3xl font-bold sm:text-4xl"><Copy en="Shop for home, school and farm" hi="घर, स्कूल और खेत के लिए खरीदारी" /></h2>
+          <h2 className="max-w-xl text-3xl font-bold sm:text-4xl"><Copy en="Shop for home and farm" hi="घर और खेत के लिए खरीदारी" /></h2>
           <p className="mt-3 max-w-xl"><Copy en="Browse products currently in stock, or contact us about bulk quantities." hi="स्टॉक में उपलब्ध उत्पाद देखें या थोक मात्रा के लिए हमसे संपर्क करें।" /></p>
           <Link href="/bodhimart/products?availability=in_stock" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#fff8e9] px-4 text-sm font-bold text-[#173b2b] focus-visible:outline focus-visible:outline-offset-4">
             <Copy en="Shop in-stock products" hi="स्टॉक में उपलब्ध उत्पाद देखें" /><ArrowRight size={16} aria-hidden="true" />
