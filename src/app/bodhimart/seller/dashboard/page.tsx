@@ -288,7 +288,7 @@ export default function SellerDashboardPage() {
         <style jsx>{`
           .seller-page {
             min-height: 70vh;
-            background: #f5f8f5;
+            background: #fbf6e9;
             padding: 50px 20px;
           }
 
@@ -307,7 +307,7 @@ export default function SellerDashboardPage() {
 
           .loading-spinner {
             font-size: 35px;
-            color: #145c2b;
+            color: #06432e;
             margin-bottom: 12px;
           }
 
@@ -354,7 +354,7 @@ export default function SellerDashboardPage() {
         <style jsx>{`
           .seller-page {
             min-height: 70vh;
-            background: #f5f8f5;
+            background: #fbf6e9;
             padding: 40px 20px;
           }
 
@@ -388,7 +388,7 @@ export default function SellerDashboardPage() {
           }
 
           .error-card h2 {
-            color: #145c2b;
+            color: #06432e;
             margin: 0 0 10px;
           }
 
@@ -416,13 +416,13 @@ export default function SellerDashboardPage() {
           }
 
           .error-actions button {
-            background: #145c2b;
+            background: #06432e;
             color: white;
           }
 
           .error-actions a {
             background: #edf4ef;
-            color: #145c2b;
+            color: #06432e;
           }
         `}</style>
       </main>
@@ -464,6 +464,10 @@ export default function SellerDashboardPage() {
               ↻ Refresh
             </button>
           </div>
+        </section>
+
+        <section className="mb-4 overflow-hidden rounded-2xl bg-[#f8e9c1] bg-cover bg-center p-6 text-[#06432e] sm:p-10" style={{ backgroundImage: 'linear-gradient(90deg, #f8e9c1 18%, #f8e9c1dd 46%, transparent 85%), url(/branding/bodhi-rural-hero-v2.webp)' }}>
+          <h2 className="max-w-[15rem] text-xl font-extrabold leading-tight sm:text-3xl"><Copy en="Grow your rural business with BodhiMart" hi="BodhiMart के साथ अपना ग्रामीण व्यवसाय बढ़ाएँ" /></h2>
         </section>
 
         {/* SELLER PROFILE */}
@@ -910,7 +914,7 @@ export default function SellerDashboardPage() {
 
         .seller-page {
           min-height: 80vh;
-          background: #f5f8f5;
+          background: #fbf6e9;
           padding: 35px 20px 60px;
         }
 
@@ -928,7 +932,7 @@ export default function SellerDashboardPage() {
         }
 
         .eyebrow {
-          color: #145c2b;
+          color: #06432e;
           font-size: 12px;
           font-weight: 800;
           letter-spacing: 1.5px;
@@ -964,12 +968,12 @@ export default function SellerDashboardPage() {
 
         .secondary-btn {
           background: white;
-          color: #145c2b;
+          color: #06432e;
           border: 1px solid #d8e3da;
         }
 
         .refresh-btn {
-          background: #145c2b;
+          background: #06432e;
           color: white;
         }
 
@@ -989,7 +993,7 @@ export default function SellerDashboardPage() {
           height: 65px;
           flex: 0 0 65px;
           border-radius: 16px;
-          background: #145c2b;
+          background: #06432e;
           color: white;
           display: flex;
           align-items: center;
@@ -1157,7 +1161,7 @@ export default function SellerDashboardPage() {
         }
 
         .panel-header a {
-          color: #145c2b;
+          color: #06432e;
           text-decoration: none;
           font-size: 13px;
           font-weight: 800;
@@ -1249,7 +1253,7 @@ export default function SellerDashboardPage() {
           background: #eef6ef;
           border-radius: 11px;
           padding: 14px;
-          color: #145c2b;
+          color: #06432e;
         }
 
         .inventory-box strong,
@@ -1311,7 +1315,7 @@ export default function SellerDashboardPage() {
         }
 
         .empty-small a {
-          color: #145c2b;
+          color: #06432e;
           font-weight: 800;
           text-decoration: none;
         }
@@ -1345,7 +1349,7 @@ export default function SellerDashboardPage() {
         }
 
         .notification.unread .notification-dot {
-          background: #145c2b;
+          background: #06432e;
         }
 
         .notification strong {
@@ -1384,7 +1388,7 @@ export default function SellerDashboardPage() {
 
         .seller-menu a:hover {
           border-color: #b6ccb9;
-          color: #145c2b;
+          color: #06432e;
         }
 
         @media (max-width: 1050px) {
