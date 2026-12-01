@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { Copy } from '../language';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '../../../lib/supabase/client';
@@ -42,6 +43,7 @@ export default function BodhiMartAccountPage() {
   const [summary, setSummary] = useState<AccountSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [error, setError] = useState('');
 
   const loadAccount = useCallback(async () => {
@@ -112,9 +114,6 @@ export default function BodhiMartAccountPage() {
           <p className="mt-3 text-sm text-white/80">{summary?.email || 'Your account overview'}</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/bodhimart/products" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#e1bd59] px-5 py-3 text-sm font-bold text-[#183426] transition hover:bg-[#edd17e]">Continue shopping</Link>
-            <button type="button" onClick={handleSignOut} disabled={signingOut} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/30 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60">
-              {signingOut ? 'Signing out…' : 'Sign out'}
-            </button>
           </div>
         </header>
 
@@ -132,6 +131,34 @@ export default function BodhiMartAccountPage() {
             </Link>
           ))}
         </section>
+
+        <section aria-label="Account settings" className="mt-6 rounded-2xl border border-[#e3e8df] bg-white p-5">
+          <h2 className="font-semibold text-[#203d2c]"><Copy en="Settings & support" hi="सेटिंग्स और सहायता" /></h2>
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-3 text-sm font-semibold text-[#27623b] underline underline-offset-4">
+            <Link href="/bodhimart/help"><Copy en="Help center" hi="सहायता केंद्र" /></Link>
+            <Link href="/bodhimart/help#privacy"><Copy en="Privacy & account requests" hi="गोपनीयता और खाता अनुरोध" /></Link>
+          </div>
+        </section>
+
+        <div className="mt-6 rounded-2xl border border-red-200 bg-white p-4">
+          {confirmSignOut ? (
+            <>
+              <p className="mb-2 text-sm text-gray-800"><Copy en="Sign out of BodhiMart?" hi="BodhiMart से लॉग आउट करें?" /></p>
+              <div className="flex flex-wrap gap-3">
+                <button type="button" onClick={handleSignOut} disabled={signingOut} className="min-h-11 rounded-xl bg-red-700 px-4 text-sm font-semibold text-white disabled:opacity-60">
+                  {signingOut ? <Copy en="Signing out…" hi="लॉग आउट हो रहा है…" /> : <Copy en="Confirm logout" hi="लॉग आउट की पुष्टि करें" />}
+                </button>
+                <button type="button" onClick={() => setConfirmSignOut(false)} disabled={signingOut} className="min-h-11 rounded-xl border border-gray-300 px-4 text-sm font-semibold disabled:opacity-60">
+                  <Copy en="Cancel" hi="रद्द करें" />
+                </button>
+              </div>
+            </>
+          ) : (
+            <button type="button" onClick={() => setConfirmSignOut(true)} className="min-h-11 rounded-xl px-4 text-sm font-semibold text-red-700">
+              <Copy en="Logout" hi="लॉग आउट" />
+            </button>
+          )}
+        </div>
 
         <p className="mt-8 text-center text-sm text-[#69766d]">Selling on BodhiMart? <Link href="/bodhimart/seller/dashboard" className="font-semibold text-[#27623b] underline">Open seller workspace</Link></p>
       </div>
