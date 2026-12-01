@@ -476,7 +476,7 @@ export default function ProductDetailsPage() {
     : [];
 
   return (
-    <main className="min-h-screen bg-[#f6f8f5] text-[#183426]">
+    <main className="min-h-screen bg-[#f5f4eb] text-[#183426]">
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         <nav className="mb-6 flex flex-wrap items-center gap-2 text-sm text-gray-500" aria-label="Breadcrumb">
           <Link href="/bodhimart" className="hover:text-green-800">BodhiMart</Link>
@@ -557,7 +557,7 @@ export default function ProductDetailsPage() {
                   <span className="text-xs text-gray-400">ID: {product.product_id}</span>
                 </div>
 
-                <h1 className="mt-5 text-3xl font-bold tracking-tight text-gray-950 sm:text-4xl">
+                <h1 className="mt-5 text-2xl font-bold tracking-tight text-[#173b2b] sm:text-4xl">
                   {product.name}
                 </h1>
                 {product.brand && (
