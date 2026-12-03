@@ -3,6 +3,7 @@
 import { Copy } from '../../language';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { createClient } from '../../../../lib/supabase/client';
 
 type Seller = {
@@ -288,11 +289,55 @@ export default function SellerDashboardPage() {
         <style jsx>{`
           .seller-page {
             min-height: 70vh;
-            background: #f5f8f5;
+            background: #f9f4e8;
             padding: 50px 20px;
           }
 
-          .seller-container {
+          .seller-hero {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          margin-bottom: 16px;
+          padding: 16px;
+          border: 1px solid #fed7aa;
+          border-radius: 14px;
+          background: #fff7ed;
+          color: #9a3412;
+        }
+
+        .seller-hero h2 {
+          max-width: 23ch;
+          font-size: clamp(1.1rem, 3vw, 1.5rem);
+          font-weight: 800;
+        }
+
+        .seller-hero :global(img) {
+          width: clamp(100px, 26vw, 176px);
+          height: clamp(80px, 19vw, 110px);
+          border-radius: 12px;
+          object-fit: cover;
+        }
+
+        .workspace {
+          margin-bottom: 16px;
+          padding: 14px;
+          border-radius: 14px;
+          background: #e8f5e9;
+        }
+
+        .workspace h2 {
+          margin-bottom: 10px;
+          color: #175735;
+          font-size: 1rem;
+          font-weight: 800;
+        }
+
+        .workspace .quick-actions {
+          margin-bottom: 0;
+        }
+
+        .seller-container {
             max-width: 1200px;
             margin: 0 auto;
           }
@@ -438,9 +483,9 @@ export default function SellerDashboardPage() {
         {/* HEADER */}
         <section className="dashboard-header">
           <div>
-            <div className="eyebrow">BODHIMART SELLER CENTER</div>
+            <div className="eyebrow">BodhiMart Seller</div>
 
-            <h1>Seller Dashboard</h1>
+            <h1>Dashboard</h1>
 
             <p>
               Manage your shop, products, inventory and customer orders
@@ -464,6 +509,11 @@ export default function SellerDashboardPage() {
               ↻ Refresh
             </button>
           </div>
+        </section>
+
+        <section className="seller-hero">
+          <h2><Copy en="Grow your rural business with BodhiMart" hi="BodhiMart के साथ अपना ग्रामीण व्यवसाय बढ़ाएँ" /></h2>
+          <Image src="/branding/bodhi-rural-hero-v2.webp" width={176} height={110} alt="" />
         </section>
 
         {/* SELLER PROFILE */}
@@ -506,7 +556,9 @@ export default function SellerDashboardPage() {
         </section>
 
         {/* QUICK ACTIONS */}
-        <section className="quick-actions">
+        <section className="workspace">
+          <h2><Copy en="Workspace Management" hi="कार्यस्थल प्रबंधन" /></h2>
+          <div className="quick-actions">
 
           <Link
             href="/bodhimart/seller/products"
@@ -556,6 +608,17 @@ export default function SellerDashboardPage() {
             </span>
           </Link>
 
+          <Link href="/bodhimart/seller/sales" className="quick-card">
+            <span className="quick-icon">💰</span>
+            <span><strong>Sales</strong><small>Review delivered sales</small></span>
+          </Link>
+
+          <Link href="/bodhimart/seller/shop" className="quick-card">
+            <span className="quick-icon">🏪</span>
+            <span><strong>My Shop</strong><small>Manage your shop profile</small></span>
+          </Link>
+
+          </div>
         </section>
 
         {/* SUMMARY */}
