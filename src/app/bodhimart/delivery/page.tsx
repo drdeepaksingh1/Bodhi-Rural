@@ -23,7 +23,8 @@ async function acceptOffer(form: FormData) {
   );
   if (decline && !error && data === true) redirect('/bodhimart/delivery?offer=rejected');
   const result = error ? 'error' : data === true ? 'accepted' : 'closed';
-  redirect('/bodhimart/delivery?offer=' + result);
+  const tab = result === 'accepted' ? '&tab=ongoing' : '';
+  redirect('/bodhimart/delivery?offer=' + result + tab);
 }
 
 export default async function DeliveryPartnerPage({ searchParams }: { searchParams: Promise<{ offer?: string; tab?: string }> }) {
@@ -112,7 +113,7 @@ export default async function DeliveryPartnerPage({ searchParams }: { searchPara
           </h2>
           {visibleOrders.length === 0 ? (
             <p className="mt-3 text-gray-700">
-              <Copy en="You have no assigned orders." hi="अभी आपको कोई ऑर्डर नहीं सौंपा गया है।" />
+              <Copy en="No orders in this section." hi="इस अनुभाग में कोई ऑर्डर नहीं है।" />
             </p>
           ) : (
             <ul className="mt-4 grid gap-3">
