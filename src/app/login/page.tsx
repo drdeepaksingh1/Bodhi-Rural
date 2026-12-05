@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { createClient } from '../../lib/supabase/client';
 
 import { Copy, useBodhiMartLanguage } from '../bodhimart/language';
+import BuyerPhoneAuth from '../bodhimart/buyer-phone-auth';
 
 const loginCopy = {
   en: { farm: 'BodhiFarm', mall: 'BodhiMart', company: 'Bodhi Rural', welcome: 'Welcome to', email: 'Enter your registered email', password: 'Enter your password', missingEmail: 'Enter your registered email address.', invalid: 'Check your email and password and try again.', unavailable: 'Sign-in is unavailable. Please try again.', resetFailed: 'Unable to send the reset email. Please try again.', resetSent: 'If the address is registered, check your inbox for a password reset email.' },
@@ -35,7 +36,11 @@ function LoginForm() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<LoginStatus | ''>('');
-  const [isForgotPassword, setIsForgotPassword] = useState(false);
+  const [isForgotPassword, setIsForgotPassword] = useState(() => isBuyerLogin && searchParams.get('forgot') === '1');
+  const [useMobile, setUseMobile] = useState(false);
+  const recoveryParams = new URLSearchParams(searchParams.toString());
+  recoveryParams.set('forgot', '1');
+  const buyerRecoveryHref = `/login?${recoveryParams.toString()}`;
 
   // Safely determine the page to open after successful login
   function getSafeRedirectPath() {
@@ -111,10 +116,8 @@ function LoginForm() {
     try {
       const supabase = createClient();
 
-      // Always use the canonical production domain
-      const redirectUrl = new URL(
-        'https://brlps.co.in/auth/callback'
-      );
+      // The PKCE verifier cookie belongs to the origin that requests recovery.
+      const redirectUrl = new URL('/auth/callback', window.location.origin);
 
       redirectUrl.searchParams.set(
         'next',
@@ -150,6 +153,11 @@ function LoginForm() {
   }
 
   function openLogin() {
+    if (isBuyerLogin && searchParams.get('forgot') === '1') {
+      const loginUrl = new URL(window.location.href);
+      loginUrl.searchParams.delete('forgot');
+      window.history.replaceState(null, '', loginUrl);
+    }
     setIsForgotPassword(false);
     setPassword('');
     setMessage('');
@@ -198,6 +206,29 @@ function LoginForm() {
 
         {isBuyerLogin && <Link href="/bodhimart/products" className="mb-4 block text-sm font-semibold text-[#173b2b] underline"><Copy en="Continue shopping" hi="खरीदारी जारी रखें" /></Link>}
 
+        {isBuyerLogin && !isForgotPassword && (
+          <div aria-label={language === 'hi' ? 'लॉग इन का तरीका' : 'Sign-in method'} role="group" className="mb-5 flex gap-3">
+            <button type="button" aria-pressed={!useMobile} disabled={loading}
+              onClick={() => setUseMobile(false)}
+              className="rounded-lg border border-[#173b2b] px-4 py-2 text-sm font-semibold text-[#173b2b] aria-pressed:bg-[#173b2b] aria-pressed:text-white disabled:opacity-60">
+              <Copy en="Email" hi="ईमेल" />
+            </button>
+            <button type="button" aria-pressed={useMobile} disabled={loading}
+              onClick={() => { setUseMobile(true); setPassword(''); setMessage(''); }}
+              className="rounded-lg border border-[#173b2b] px-4 py-2 text-sm font-semibold text-[#173b2b] aria-pressed:bg-[#173b2b] aria-pressed:text-white disabled:opacity-60">
+              <Copy en="Mobile number" hi="मोबाइल नंबर" />
+            </button>
+          </div>
+        )}
+        {isBuyerLogin && useMobile && !isForgotPassword ? (
+          <>
+            <p className="mb-4 text-sm text-gray-600"><Copy
+              en="Use a verified number. To add a number, sign in by email and open My BodhiMart."
+              hi="सत्यापित नंबर इस्तेमाल करें। नंबर जोड़ने के लिए ईमेल से लॉग इन करें और मेरा बोधीमार्ट खोलें।"
+            /></p>
+            <BuyerPhoneAuth mode="sign-in" onComplete={() => window.location.assign(getSafeRedirectPath())} />
+          </>
+        ) : (
         <form
           onSubmit={
             isForgotPassword
@@ -256,6 +287,11 @@ function LoginForm() {
           {/* Forgot password link */}
           {!isForgotPassword && (
             <div className="flex justify-end">
+              {isBuyerLogin ? (
+                <a href={buyerRecoveryHref} className="text-sm font-medium text-[#173b2b] hover:text-green-900">
+                  <Copy en="Forgot Password?" hi="पासवर्ड भूल गए?" />
+                </a>
+              ) : (
               <button
                 type="button"
                 onClick={openForgotPassword}
@@ -264,6 +300,7 @@ function LoginForm() {
               >
                 <Copy en="Forgot Password?" hi="पासवर्ड भूल गए?" />
               </button>
+              )}
             </div>
           )}
 
@@ -292,6 +329,7 @@ function LoginForm() {
           </button>
 
         </form>
+        )}
 
         {!isForgotPassword && !isBodhiMartLogin && (
           <div className="mt-5 rounded-xl border border-green-100 bg-green-50 px-4 py-4 text-center">

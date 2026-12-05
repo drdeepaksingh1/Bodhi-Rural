@@ -4,9 +4,12 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '../../../lib/supabase/client';
+import BuyerPhoneAuth from '../buyer-phone-auth';
+import { Copy } from '../language';
 
 type AccountSummary = {
   email: string;
+  phone: string | null;
   orders: number;
   savedItems: number;
   addresses: number;
@@ -67,6 +70,7 @@ export default function BodhiMartAccountPage() {
 
       setSummary({
         email: user.email || 'Your BodhiMart account',
+        phone: user.phone_confirmed_at && user.phone ? user.phone : null,
         orders: orders.count || 0,
         savedItems: savedItems.count || 0,
         addresses: addresses.count || 0,
@@ -132,6 +136,25 @@ export default function BodhiMartAccountPage() {
             </Link>
           ))}
         </section>
+
+        {summary && (
+          <section aria-labelledby="mobile-sign-in" className="mt-7 max-w-md rounded-2xl border border-[#e3e8df] bg-white p-6 shadow-sm">
+            <h2 id="mobile-sign-in" className="mb-3 text-lg font-semibold text-[#203d2c]">
+              <Copy en="Mobile sign-in" hi="मोबाइल से लॉग इन" />
+            </h2>
+            {summary.phone ? (
+              <p className="text-sm text-gray-700"><Copy en="Verified number ending in" hi="सत्यापित नंबर के अंतिम अंक" /> {summary.phone.slice(-4)}</p>
+            ) : (
+              <>
+                <p className="mb-4 text-sm text-gray-700"><Copy
+                  en="Verify a mobile number to sign in to this account with an SMS code."
+                  hi="इस खाते में एसएमएस कोड से लॉग इन करने के लिए मोबाइल नंबर सत्यापित करें।"
+                /></p>
+                <BuyerPhoneAuth mode="link" onComplete={() => { void loadAccount(); }} />
+              </>
+            )}
+          </section>
+        )}
 
         <p className="mt-8 text-center text-sm text-[#69766d]">Selling on BodhiMart? <Link href="/bodhimart/seller/dashboard" className="font-semibold text-[#27623b] underline">Open seller workspace</Link></p>
       </div>
