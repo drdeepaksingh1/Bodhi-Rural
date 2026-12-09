@@ -1,6 +1,7 @@
 "use client";
 
-import { Copy } from '../language';
+import { Copy, useBodhiMartLanguage } from '../language';
+import { LocateFixed, MapPin, Store, Truck, Zap } from 'lucide-react';
 import { OrderPayment } from '../order-payment';
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -20,7 +21,29 @@ type Address = {
   pincode: string | null; is_default: boolean;
 };
 type Slot = { id: string; starts_at: string; ends_at: string; fee: number; quick_minutes?: number };
-type Order = { order_id: string; order_number: string; total_amount: number; delivery_method: "STANDARD" | "PICKUP" };
+type DeliveryMethod = "STANDARD" | "QUICK" | "PICKUP";
+type Order = { order_id: string; order_number: string; total_amount: number; delivery_method: DeliveryMethod };
+type QuickQuote = { addressId: string; slots: Slot[] };
+type LocationIssue = 'denied' | 'unavailable' | 'inaccurate' | 'check';
+const addressFields = "id, address_name, recipient_name, mobile, address_line1, address_line2, landmark, pincode, is_default";
+const compactControl = { margin: '4px 0 0', padding: '8px 10px' };
+const deliveryMethods = [
+  { id: "STANDARD", en: "Standard", hi: "सामान्य", Icon: Truck },
+  { id: "QUICK", en: "Quick delivery", hi: "त्वरित डिलीवरी", Icon: Zap },
+  { id: "PICKUP", en: "Pickup", hi: "पिकअप", Icon: Store },
+] as const;
+
+function currentPosition(): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) { reject('unavailable'); return; }
+    navigator.geolocation.getCurrentPosition(
+      resolve,
+      (error) => reject(error.code === 1 ? 'denied' : 'unavailable'),
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
+    );
+  });
+}
+function validPin(pin?: string | null) { return /^[1-9]\d{5}$/.test(pin?.trim() ?? ''); }
 type AddressForm = {
   address_name: string; recipient_name: string; mobile: string; address_line1: string;
   address_line2: string; landmark: string; pincode: string;
@@ -33,16 +56,18 @@ const supabase = createClient();
 
 export default function BodhiMartCheckoutPage() {
   const router = useRouter();
+  const { language } = useBodhiMartLanguage();
   const [items, setItems] = useState<Line[]>([]);
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [addressId, setAddressId] = useState("NEW");
   const [addressForm, setAddressForm] = useState<AddressForm>(blankAddress);
-  const [deliveryMethod, setDeliveryMethod] = useState<"STANDARD" | "PICKUP">("STANDARD");
-  const [gps, setGps] = useState<{ latitude: number; longitude: number; accuracy: number } | null>(null);
-  const [gpsBusy, setGpsBusy] = useState(false);
-  const [gpsError, setGpsError] = useState(false);
-  const [quickSlots, setQuickSlots] = useState<Slot[]>([]);
-  const [quickAddress, setQuickAddress] = useState('');
+  const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>("STANDARD");
+  const [position, setPosition] = useState<GeolocationPosition | null>(null);
+  const [locationBusy, setLocationBusy] = useState(false);
+  const [locationIssue, setLocationIssue] = useState<LocationIssue | null>(null);
+  const [quickQuote, setQuickQuote] = useState<QuickQuote | null>(null);
+  const [savingAddress, setSavingAddress] = useState(false);
+  const [addressError, setAddressError] = useState('');
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slotId, setSlotId] = useState('');
   const [slotAddress, setSlotAddress] = useState('');
@@ -70,7 +95,7 @@ export default function BodhiMartCheckoutPage() {
         await Promise.all([
           supabase.from("marketplace_carts").select("id").eq("user_id", user.id).maybeSingle(),
           supabase.from("marketplace_customer_addresses")
-            .select("id, address_name, recipient_name, mobile, address_line1, address_line2, landmark, pincode, is_default")
+            .select(addressFields)
             .eq("user_id", user.id).order("is_default", { ascending: false }).order("created_at", { ascending: false }),
         ]);
       if (cartError) throw cartError;
@@ -134,9 +159,12 @@ export default function BodhiMartCheckoutPage() {
     const base = Number(item.product?.selling_price || 0) * Number(item.quantity);
     return sum + Math.round(base * Number(item.product?.tax_percent || 0)) / 100;
   }, 0), [items]);
-  const chosenSlot = slotAddress === addressId && deliveryMethod === 'STANDARD'
-    ? [...slots, ...(quickAddress === addressId ? quickSlots : [])].find((slot) => slot.id === slotId)
-    : undefined;
+  const selectedAddress = addresses.find((item) => item.id === addressId);
+  const quick = deliveryMethod === 'QUICK';
+  const busy = submitting || savingAddress || locationBusy;
+  const matchingQuote = quickQuote?.addressId === addressId ? quickQuote : null;
+  const visibleSlots = quick ? matchingQuote?.slots ?? [] : slotAddress === addressId ? slots : [];
+  const chosenSlot = deliveryMethod === 'PICKUP' ? undefined : visibleSlots.find((slot) => slot.id === slotId);
   const deliveryFee = Number(chosenSlot?.fee || 0);
   const total = subtotal + tax + deliveryFee;
 
@@ -152,29 +180,88 @@ export default function BodhiMartCheckoutPage() {
     return () => { current = false; };
   }, [addressId, deliveryMethod, items]);
 
-  function checkQuickDelivery() {
-    if (!navigator.geolocation || gpsBusy || addressId === 'NEW') { setGpsError(true); return; }
-    setGpsBusy(true);
-    setGpsError(false);
-    setSlotId('');
-    setQuickSlots([]);
-    setGps(null);
-    const address = addressId;
-    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
-      try {
-        const { data, error } = await supabase.rpc('bodhimart_checkout_quick_slots', {
-          p_address: address, p_lat: coords.latitude, p_lon: coords.longitude, p_accuracy: coords.accuracy,
-        });
-        if (error || coords.accuracy > 150) throw error ?? new Error('Location accuracy is too low.');
-        setGps({ latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy });
-        setQuickAddress(address);
-        setQuickSlots(data ?? []);
-      } catch {
-        setGpsError(true);
-      } finally {
-        setGpsBusy(false);
+  async function loadQuickQuote(address: Address, fix: GeolocationPosition) {
+    if (fix.coords.accuracy > 150) { setLocationIssue('inaccurate'); return; }
+    if (!validPin(address.pincode)) return;
+    try {
+      const { latitude, longitude, accuracy } = fix.coords;
+      const { data, error: quoteError } = await supabase.rpc('bodhimart_checkout_quick_slots', {
+        p_address: address.id, p_lat: latitude, p_lon: longitude, p_accuracy: accuracy,
+      });
+      if (quoteError) throw quoteError;
+      setQuickQuote({ addressId: address.id, slots: data ?? [] });
+    } catch {
+      setLocationIssue('check');
+    }
+  }
+
+  async function useCurrentLocation() {
+    if (busy) return;
+    setLocationBusy(true);
+    setLocationIssue(null);
+    setPosition(null);
+    setQuickQuote(null);
+    if (quick) setSlotId('');
+    try {
+      const fix = await currentPosition();
+      setPosition(fix);
+      if (quick && selectedAddress) await loadQuickQuote(selectedAddress, fix);
+    } catch (issue) {
+      setLocationIssue(issue === 'denied' ? 'denied' : 'unavailable');
+    } finally {
+      setLocationBusy(false);
+    }
+  }
+
+  async function persistAddress(userId: string) {
+    const { address_name, recipient_name, mobile, address_line1, address_line2, landmark, pincode } = addressForm;
+    if (!recipient_name.trim() || !mobile.trim() || !address_line1.trim()) {
+      throw new Error(language === 'hi' ? 'नाम, मोबाइल और पूरा पता दर्ज करें।' : 'Enter the recipient name, mobile number, and delivery address.');
+    }
+    if ((quick || pincode.trim()) && !validPin(pincode)) {
+      throw new Error(language === 'hi' ? 'सही 6 अंकों का पिन कोड दर्ज करें।' : 'Enter a valid six-digit PIN code.');
+    }
+
+    const { data, error: saveError } = await supabase.from("marketplace_customer_addresses")
+      .insert({
+        user_id: userId,
+        address_name: address_name.trim() || null,
+        recipient_name: recipient_name.trim(),
+        mobile: mobile.trim(),
+        address_line1: address_line1.trim(),
+        address_line2: address_line2.trim() || null,
+        landmark: landmark.trim() || null,
+        pincode: pincode.trim() || null,
+        is_default: addresses.length === 0,
+      }).select(addressFields).single();
+    if (saveError || !data) throw new Error(language === 'hi' ? 'पता सहेजा नहीं जा सका। फिर कोशिश करें।' : 'Could not save the address. Try again.');
+    const address: Address = data;
+    setAddresses((current) => [address, ...current]);
+    setAddressId(address.id);
+    setAddressForm(blankAddress);
+    return address;
+  }
+
+  async function saveNewAddress() {
+    if (busy || addressId !== 'NEW') return;
+    setSavingAddress(true);
+    setAddressError('');
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        router.push('/login?account=buyer&redirect=%2Fbodhimart%2Fcheckout');
+        return;
       }
-    }, () => { setGpsError(true); setGpsBusy(false); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+      const address = await persistAddress(user.id);
+      if (quick && position && Date.now() - position.timestamp <= 120000) {
+        setLocationIssue(null);
+        await loadQuickQuote(address, position);
+      }
+    } catch (cause) {
+      setAddressError(cause instanceof Error ? cause.message : language === 'hi' ? 'पता सहेजा नहीं जा सका।' : 'Could not save the address.');
+    } finally {
+      setSavingAddress(false);
+    }
   }
 
   function slotLabel(slot: Slot) {
@@ -203,7 +290,7 @@ export default function BodhiMartCheckoutPage() {
 
   async function placeOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting || invalidItems || !items.length) return;
+    if (busy || invalidItems || !items.length || (quick && !chosenSlot?.quick_minutes)) return;
     setSubmitting(true);
     setError("");
     try {
@@ -215,51 +302,47 @@ export default function BodhiMartCheckoutPage() {
       if (authError) throw authError;
       if (!user) { router.push("/login?account=buyer&redirect=%2Fbodhimart%2Fcheckout"); return; }
 
-      let selectedAddress: string | null = null;
-      if (deliveryMethod !== "PICKUP") {
-        selectedAddress = addressId;
-        if (addressId === "NEW") {
-          const { data, error: addressError } = await supabase.from("marketplace_customer_addresses")
-            .insert({
-              user_id: user.id,
-              address_name: addressForm.address_name.trim() || "Delivery address",
-              recipient_name: addressForm.recipient_name.trim(),
-              mobile: addressForm.mobile.trim(),
-              address_line1: addressForm.address_line1.trim(),
-              address_line2: addressForm.address_line2.trim() || null,
-              landmark: addressForm.landmark.trim() || null,
-              pincode: addressForm.pincode.trim() || null,
-              is_default: addresses.length === 0,
-            }).select("id").single();
-          if (addressError) throw addressError;
-          selectedAddress = data.id;
-          setAddressId(data.id);
-        }
-      }
+      const deliveryAddressId = deliveryMethod === "PICKUP" ? null
+        : addressId === "NEW" ? (await persistAddress(user.id)).id : addressId;
 
       requestId.current ||= crypto.randomUUID();
       const commonParams = {
         p_checkout_request_id: requestId.current,
-        p_delivery_address_id: selectedAddress,
+        p_delivery_address_id: deliveryAddressId,
         p_customer_notes: notes.trim() || null,
       };
-      const bookingGps = chosenSlot?.quick_minutes ? await new Promise<GeolocationCoordinates>((resolve, reject) => {
-        if (!navigator.geolocation) { reject(new Error('GPS is required for quick delivery.')); return; }
-        navigator.geolocation.getCurrentPosition((position) => resolve(position.coords),
-          () => reject(new Error('Allow current GPS access before placing a quick delivery order.')),
-          { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
-      }) : null;
-      const { data, error: orderError } = chosenSlot?.quick_minutes && bookingGps
-        ? await supabase.rpc('bodhimart_place_quick_order', {
+      let orderResult;
+      if (quick) {
+        if (!chosenSlot) return;
+        let fresh;
+        try {
+          fresh = await currentPosition();
+        } catch {
+          throw new Error(language === 'hi' ? 'त्वरित डिलीवरी के लिए वर्तमान स्थान की अनुमति दें।' : 'Allow current location access to place a quick delivery order.');
+        }
+        const { latitude, longitude, accuracy } = fresh.coords;
+        if (accuracy > 150) {
+          throw new Error(language === 'hi' ? 'जीपीएस की सटीकता कम है। खुले स्थान से फिर कोशिश करें।' : 'Location is too approximate. Try again from an open area.');
+        }
+        orderResult = await supabase.rpc('bodhimart_place_quick_order', {
           ...commonParams, p_slot: chosenSlot.id, p_expected_fee: Number(chosenSlot.fee),
-          p_lat: bookingGps.latitude, p_lon: bookingGps.longitude, p_accuracy: bookingGps.accuracy,
-        })
-        : chosenSlot
-        ? await supabase.rpc('bodhimart_place_scheduled_order', {
+          p_lat: latitude, p_lon: longitude, p_accuracy: accuracy,
+        });
+      } else if (chosenSlot) {
+        orderResult = await supabase.rpc('bodhimart_place_scheduled_order', {
           ...commonParams, p_slot: chosenSlot.id, p_expected_fee: Number(chosenSlot.fee),
-        })
-        : await supabase.rpc('place_marketplace_order', { ...commonParams, p_delivery_method: deliveryMethod });
-      if (orderError) throw orderError;
+        });
+      } else {
+        orderResult = await supabase.rpc('place_marketplace_order', { ...commonParams, p_delivery_method: deliveryMethod });
+      }
+      const { data, error: orderError } = orderResult;
+      if (orderError) {
+        if (quick) {
+          setQuickQuote(null);
+          setSlotId('');
+        }
+        throw new Error(orderError.message);
+      }
       const result = Array.isArray(data) ? data[0] : data;
       if (!result?.order_id || !result?.order_number) throw new Error("Order confirmation was not returned.");
       setOrder({
@@ -304,9 +387,8 @@ export default function BodhiMartCheckoutPage() {
     </main>
   );
 
-  const selectedAddress = addresses.find((item) => item.id === addressId);
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-10">
+    <main className="min-h-screen bg-gray-50 px-3 py-5 sm:px-5 sm:py-8">
       <div className="mx-auto max-w-6xl">
         <Link href="/bodhimart/cart" className="text-sm font-semibold text-green-800 hover:underline">← Back to cart</Link>
         <h1 className="mt-4 text-3xl font-bold text-gray-900"><Copy en="Checkout" hi="चेकआउट" /></h1>
@@ -314,81 +396,153 @@ export default function BodhiMartCheckoutPage() {
         {error && <div role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</div>}
         {invalidItems && <div role="alert" className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Some items no longer meet the seller’s quantity, stock, or price requirements. Review your cart before ordering.</div>}
 
-        <form onSubmit={(event) => void placeOrder(event)} className="mt-8 grid gap-8 lg:grid-cols-[1.5fr_1fr]">
-          <section className="space-y-6">
-            <div className="rounded-2xl bg-white p-6 shadow-sm">
-              <h2 className="text-lg font-bold"><Copy en="Delivery method" hi="डिलीवरी का तरीका" /></h2>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <label className="flex cursor-pointer gap-3 rounded-xl border p-4">
-                  <input type="radio" name="delivery" checked={deliveryMethod === "STANDARD"} onChange={() => setDeliveryMethod("STANDARD")} />
-                  <span><strong><Copy en="Standard delivery" hi="सामान्य डिलीवरी" /></strong><small className="mt-1 block text-gray-500"><Copy en="Pay the seller when the order is delivered. Standard delivery charge: ₹0. Scheduled windows may have a fee." hi="ऑर्डर मिलने पर विक्रेता को भुगतान करें। सामान्य डिलीवरी शुल्क ₹0 है। तय समय की डिलीवरी पर शुल्क लग सकता है।" /></small></span>
-                </label>
-                <label className="flex cursor-pointer gap-3 rounded-xl border p-4">
-                  <input type="radio" name="delivery" checked={deliveryMethod === "PICKUP"} onChange={() => { setDeliveryMethod("PICKUP"); setSlotId(""); }} />
-                  <span><strong><Copy en="Pickup" hi="खुद ले जाएँ" /></strong><small className="mt-1 block text-gray-500"><Copy en="Pay the seller when you collect the order." hi="ऑर्डर लेते समय विक्रेता को भुगतान करें।" /></small></span>
-                </label>
+        <form onSubmit={(event) => void placeOrder(event)} className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(16rem,1fr)]">
+          <section className="min-w-0 space-y-4">
+            <fieldset disabled={busy} className="m-0 min-w-0 rounded-2xl bg-white p-4 shadow-sm sm:p-5">
+              <legend className="sr-only"><Copy en="Delivery method" hi="डिलीवरी का तरीका" /></legend>
+              <h2 className="font-bold"><Copy en="Delivery method" hi="डिलीवरी का तरीका" /></h2>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {deliveryMethods.map(({ id, en, hi, Icon }) => (
+                  <label key={id}
+                    className={`flex min-h-12 cursor-pointer flex-wrap content-center items-center gap-x-2 gap-y-1 rounded-lg border px-2 py-2 text-xs font-semibold sm:px-3 sm:text-sm ${deliveryMethod === id ? 'border-green-700 bg-green-50 text-green-900' : 'border-gray-200'}`}>
+                    <input type="radio" name="delivery" value={id} checked={deliveryMethod === id}
+                      onChange={() => {
+                        setDeliveryMethod(id);
+                        setSlotId('');
+                        setQuickQuote(null);
+                        setLocationIssue(null);
+                        setAddressError('');
+                      }}
+                      style={{ width: 14, height: 14, padding: 0, margin: 0, flexShrink: 0, accentColor: '#166534' }} />
+                    <Icon size={15} className="shrink-0 text-green-800" aria-hidden="true" />
+                    <span className="basis-full sm:basis-auto"><Copy en={en} hi={hi} /></span>
+                  </label>
+                ))}
               </div>
-            </div>
+              <p className="mt-2 text-xs text-slate-600">
+                {quick
+                  ? <Copy en="Check available slots and fees at your current location." hi="वर्तमान स्थान पर उपलब्ध समय और शुल्क जाँचें।" />
+                  : deliveryMethod === 'PICKUP'
+                  ? <Copy en="Collect the order from the seller." hi="विक्रेता से ऑर्डर लें।" />
+                  : <Copy en="Standard delivery is free. Scheduled windows may have a fee." hi="सामान्य डिलीवरी मुफ़्त है। तय समय की डिलीवरी पर शुल्क लग सकता है।" />}
+              </p>
+            </fieldset>
 
-            {deliveryMethod !== "PICKUP" && <div className="rounded-2xl bg-white p-6 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-lg font-bold"><Copy en="Delivery address" hi="डिलीवरी का पता" /></h2>
-                  <Link href="/bodhimart/addresses" className="text-sm font-semibold text-green-800 hover:underline"><Copy en="Manage saved addresses" hi="सहेजे गए पते बदलें" /></Link>
+            {deliveryMethod !== "PICKUP" && (
+              <fieldset disabled={busy} className="m-0 min-w-0 rounded-2xl bg-white p-4 shadow-sm sm:p-5">
+                <legend className="sr-only"><Copy en="Delivery address" hi="डिलीवरी का पता" /></legend>
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                  <h2 className="font-bold"><Copy en="Delivery address" hi="डिलीवरी का पता" /></h2>
+                  <Link href="/bodhimart/addresses" className="text-xs font-semibold text-green-800 hover:underline">
+                    <Copy en="Manage saved addresses" hi="सहेजे गए पते बदलें" />
+                  </Link>
                 </div>
-              {addresses.length > 0 && <label className="mt-4 block text-sm font-medium">
-                <Copy en="Saved address" hi="सहेजा गया पता" />
-                <select value={addressId} onChange={(event) => { setAddressId(event.target.value); setSlotId(""); }} className="mt-1 w-full rounded-lg border px-3 py-3">
-                  {addresses.map((item) => <option key={item.id} value={item.id}>{(item.address_name || item.recipient_name) + " — " + item.address_line1}</option>)}
-                  <option value="NEW"><Copy en="Add a new address" hi="नया पता जोड़ें" /></option>
-                </select>
-              </label>}
-              {addressId === "NEW" ? <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <label className="text-sm font-medium"><Copy en="Recipient name" hi="प्राप्तकर्ता का नाम" /><input required value={addressForm.recipient_name} onChange={(e) => setAddress("recipient_name", e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-3" /></label>
-                <label className="text-sm font-medium"><Copy en="Mobile number" hi="मोबाइल नंबर" /><input required inputMode="tel" value={addressForm.mobile} onChange={(e) => setAddress("mobile", e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-3" /></label>
-                <label className="text-sm font-medium sm:col-span-2"><Copy en="Address line 1" hi="पते की पहली पंक्ति" /><input required value={addressForm.address_line1} onChange={(e) => setAddress("address_line1", e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-3" /></label>
-                <label className="text-sm font-medium"><Copy en="Address line 2" hi="पते की दूसरी पंक्ति" /><input value={addressForm.address_line2} onChange={(e) => setAddress("address_line2", e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-3" /></label>
-                <label className="text-sm font-medium"><Copy en="Landmark" hi="नज़दीकी पहचान" /><input value={addressForm.landmark} onChange={(e) => setAddress("landmark", e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-3" /></label>
-                <label className="text-sm font-medium"><Copy en="PIN code" hi="पिन कोड" /><input inputMode="numeric" value={addressForm.pincode} onChange={(e) => setAddress("pincode", e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-3" /></label>
-              </div> : selectedAddress && <div className="mt-4 rounded-xl bg-gray-50 p-4 text-sm">
-                <strong>{selectedAddress.recipient_name}</strong><div>{selectedAddress.mobile}</div><div>{selectedAddress.address_line1}</div>
-                {selectedAddress.address_line2 && <div>{selectedAddress.address_line2}</div>}
-                {selectedAddress.landmark && <div>{selectedAddress.landmark}</div>}
-                {selectedAddress.pincode && <div>PIN: {selectedAddress.pincode}</div>}
-              </div>}
-            </div>}
-
-            {deliveryMethod === 'STANDARD' && addressId !== 'NEW' && (
-              <div className="space-y-3 rounded-2xl bg-white p-6 shadow-sm">
-                <h2 className="font-bold"><Copy en="Quick delivery" hi="त्वरित डिलीवरी" /></h2>
-                <p className="text-sm"><Copy en="Allow GPS at your delivery address to check quick delivery. We use the location to check service coverage." hi="त्वरित डिलीवरी जाँचने के लिए अपने डिलीवरी पते पर जीपीएस की अनुमति दें। स्थान का उपयोग सेवा क्षेत्र जाँचने के लिए होता है।" /></p>
-                <button type="button" onClick={checkQuickDelivery} disabled={gpsBusy || submitting} className="min-h-11 rounded-lg border border-green-800 px-3 font-semibold">
-                  {gpsBusy ? <Copy en="Checking location…" hi="स्थान जाँच रहे हैं…" /> : <Copy en="Use GPS to check quick delivery" hi="जीपीएस से त्वरित डिलीवरी जाँचें" />}
-                </button>
-                {gpsError && <p role="status"><Copy en="Could not verify GPS. Check permission and location accuracy, or use standard delivery." hi="जीपीएस सत्यापित नहीं हुआ। अनुमति और सटीकता जाँचें या सामान्य डिलीवरी चुनें।" /></p>}
-                {!gpsBusy && gps && quickAddress === addressId && quickSlots.length === 0 && <p role="status"><Copy en="No quick delivery slots are available for this location and cart." hi="इस स्थान और कार्ट के लिए त्वरित डिलीवरी उपलब्ध नहीं है।" /></p>}
-              </div>
+                <div className="mt-3 grid items-end gap-x-3 gap-y-2 sm:grid-cols-[1fr_auto]">
+                  <label className="min-w-0 text-sm font-medium">
+                    <Copy en="Choose delivery address" hi="डिलीवरी का पता चुनें" />
+                    <select value={addressId}
+                      onChange={(event) => {
+                        setAddressId(event.target.value);
+                        setSlotId('');
+                        setQuickQuote(null);
+                        setPosition(null);
+                        setLocationIssue(null);
+                        setAddressError('');
+                      }}
+                      style={compactControl}
+                      className="block rounded-lg border bg-white text-sm">
+                      {addresses.map((item) => <option key={item.id} value={item.id}>{(item.address_name || item.recipient_name) + " — " + item.address_line1}</option>)}
+                      <option value="NEW">{language === 'hi' ? 'नया पता जोड़ें' : 'Add a new address'}</option>
+                    </select>
+                  </label>
+                  <button type="button" onClick={() => void useCurrentLocation()}
+                    className="inline-flex min-h-10 w-fit items-center gap-1.5 rounded-lg border border-green-700 px-2.5 text-sm font-semibold text-green-800 hover:bg-green-50 disabled:opacity-60">
+                    <LocateFixed size={16} aria-hidden="true" />
+                    {locationBusy
+                      ? <Copy en="Finding location…" hi="स्थान खोज रहे हैं…" />
+                      : <Copy en="Use current location" hi="वर्तमान स्थान इस्तेमाल करें" />}
+                  </button>
+                </div>
+                {locationIssue ? (
+                  <p role="status" className="mt-2 text-xs text-amber-900">
+                    {locationIssue === 'denied' && <Copy en="Location access is blocked. Allow it in your browser or use standard delivery or pickup." hi="स्थान की अनुमति बंद है। ब्राउज़र में अनुमति दें या सामान्य डिलीवरी या पिकअप चुनें।" />}
+                    {locationIssue === 'unavailable' && <Copy en="Location is unavailable. Turn on your device’s location and try again." hi="स्थान उपलब्ध नहीं है। डिवाइस का स्थान चालू करके फिर कोशिश करें।" />}
+                    {locationIssue === 'inaccurate' && <Copy en="Location is too approximate for Quick Delivery. Try again with precise location enabled." hi="त्वरित डिलीवरी के लिए सटीक स्थान की अनुमति देकर फिर कोशिश करें।" />}
+                    {locationIssue === 'check' && <Copy en="Could not check Quick Delivery. Try again or choose standard delivery." hi="त्वरित डिलीवरी जाँच नहीं सकी। फिर कोशिश करें या सामान्य डिलीवरी चुनें।" />}
+                  </p>
+                ) : position && (
+                  <div role="status" className="mt-2 flex flex-wrap items-center gap-x-2 text-xs text-green-800">
+                    <MapPin size={14} aria-hidden="true" />
+                    <span><Copy en="Current location detected" hi="वर्तमान स्थान मिल गया" /> · ±{Math.round(position.coords.accuracy)} m</span>
+                    <a className="inline-flex min-h-8 items-center font-semibold underline" target="_blank" rel="noopener noreferrer"
+                      href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(position.coords.latitude + ',' + position.coords.longitude)}>
+                      <Copy en="View map pin" hi="मैप पर देखें" />
+                    </a>
+                  </div>
+                )}
+                {addressId === 'NEW' ? (
+                  <>
+                    <div className="mt-3 grid gap-x-4 gap-y-2 sm:grid-cols-2">
+                      <label className="text-sm font-medium"><Copy en="Recipient name" hi="प्राप्तकर्ता का नाम" /><input required autoComplete="name" value={addressForm.recipient_name} onChange={(e) => setAddress("recipient_name", e.target.value)} style={compactControl} /></label>
+                      <label className="text-sm font-medium"><Copy en="Mobile number" hi="मोबाइल नंबर" /><input required type="tel" autoComplete="tel" value={addressForm.mobile} onChange={(e) => setAddress("mobile", e.target.value)} style={compactControl} /></label>
+                      <label className="text-sm font-medium sm:col-span-2"><Copy en="Address line 1" hi="पते की पहली पंक्ति" /><input required autoComplete="address-line1" value={addressForm.address_line1} onChange={(e) => setAddress("address_line1", e.target.value)} style={compactControl} /></label>
+                      <label className="text-sm font-medium"><Copy en="Address line 2 (optional)" hi="पते की दूसरी पंक्ति (वैकल्पिक)" /><input autoComplete="address-line2" value={addressForm.address_line2} onChange={(e) => setAddress("address_line2", e.target.value)} style={compactControl} /></label>
+                      <label className="text-sm font-medium"><Copy en="Landmark (optional)" hi="नज़दीकी पहचान (वैकल्पिक)" /><input value={addressForm.landmark} onChange={(e) => setAddress("landmark", e.target.value)} style={compactControl} /></label>
+                      <label className="text-sm font-medium"><Copy en="PIN code" hi="पिन कोड" /><input inputMode="numeric" autoComplete="postal-code" required={quick} pattern="[1-9][0-9]{5}" maxLength={6} value={addressForm.pincode} onChange={(e) => setAddress("pincode", e.target.value)} style={compactControl} /></label>
+                    </div>
+                    <button type="button" onClick={() => void saveNewAddress()}
+                      className="mt-3 inline-flex min-h-10 items-center rounded-lg bg-green-50 px-3 text-sm font-semibold text-green-900 hover:bg-green-100 disabled:opacity-60">
+                      {savingAddress
+                        ? <Copy en="Saving address…" hi="पता सहेजा जा रहा है…" />
+                        : <Copy en="Save address" hi="पता सहेजें" />}
+                    </button>
+                    {addressError && <p role="alert" className="mt-2 text-sm text-red-800">{addressError}</p>}
+                  </>
+                ) : selectedAddress && (
+                  <div className="mt-3 rounded-lg bg-gray-50 p-3 text-sm">
+                    <strong>{selectedAddress.recipient_name}</strong>
+                    <div>{[selectedAddress.address_line1, selectedAddress.address_line2, selectedAddress.landmark, selectedAddress.pincode].filter(Boolean).join(', ')}</div>
+                  </div>
+                )}
+              </fieldset>
             )}
-            {deliveryMethod === 'STANDARD' && slotAddress === addressId && (slots.length > 0 || (quickAddress === addressId && quickSlots.length > 0)) && (
-              <div className="rounded-2xl bg-white p-6 shadow-sm">
-                <label className="block font-semibold" htmlFor="delivery-window"><Copy en="Delivery window" hi="डिलीवरी का समय" /></label>
-                <select id="delivery-window" value={chosenSlot?.id ?? ''} onChange={(event) => setSlotId(event.target.value)} className="mt-2 w-full rounded-lg border px-3 py-3">
-                  <option value=""><Copy en="Standard delivery" hi="सामान्य डिलीवरी" /></option>
-                  {quickAddress === addressId && quickSlots.map((slot) => <option key={slot.id} value={slot.id}>Quick · {slot.quick_minutes} min · {slotLabel(slot)} · {money(Number(slot.fee))}</option>)}
-                  {slots.map((slot) => <option key={slot.id} value={slot.id}>{slotLabel(slot)} · {money(Number(slot.fee))}</option>)}
+
+            {quick && (
+              <section className="space-y-2 rounded-2xl bg-white p-4 text-sm shadow-sm sm:p-5" aria-live="polite">
+                <h2 className="font-bold"><Copy en="Quick delivery slots" hi="त्वरित डिलीवरी के समय" /></h2>
+                {addressId === 'NEW' ? (
+                  <p><Copy en="Save your address with its PIN code, then use your current location to check slots." hi="पिन कोड के साथ पता सहेजें, फिर उपलब्ध समय के लिए वर्तमान स्थान इस्तेमाल करें।" /></p>
+                ) : !validPin(selectedAddress?.pincode) ? (
+                  <p><Copy en="Add a six-digit PIN to this saved address or choose another address." hi="सहेजे गए पते में छह अंकों का पिन जोड़ें या दूसरा पता चुनें।" /></p>
+                ) : !matchingQuote && !locationBusy ? (
+                  <p><Copy en="Use current location while you are at the delivery address." hi="डिलीवरी पते पर पहुँचकर वर्तमान स्थान का इस्तेमाल करें।" /></p>
+                ) : matchingQuote && !visibleSlots.length ? (
+                  <p><Copy en="No quick delivery slots are available for this location and cart. Choose standard delivery or pickup." hi="इस स्थान और कार्ट के लिए त्वरित डिलीवरी उपलब्ध नहीं है। सामान्य डिलीवरी या पिकअप चुनें।" /></p>
+                ) : null}
+              </section>
+            )}
+            {deliveryMethod !== 'PICKUP' && visibleSlots.length > 0 && (
+              <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
+                <label className="block text-sm font-semibold" htmlFor="delivery-window"><Copy en="Delivery window" hi="डिलीवरी का समय" /></label>
+                <select id="delivery-window" value={chosenSlot?.id ?? ''} disabled={busy} onChange={(event) => setSlotId(event.target.value)}
+                  style={compactControl} className="block rounded-lg border bg-white text-sm">
+                  <option value="">{quick ? (language === 'hi' ? 'समय चुनें' : 'Choose a quick delivery slot') : (language === 'hi' ? 'सामान्य डिलीवरी' : 'Standard delivery')}</option>
+                  {visibleSlots.map((slot) => <option key={slot.id} value={slot.id}>
+                    {slot.quick_minutes ? `${slot.quick_minutes} ${language === 'hi' ? 'मिनट' : 'min'} · ` : ''}{slotLabel(slot)} · {money(Number(slot.fee))}
+                  </option>)}
                 </select>
-                <p className="text-sm text-gray-600"><Copy en="A window is booked when the order is placed. Only matching saved addresses are eligible." hi="ऑर्डर देने पर समय तय होगा। केवल मिलान करने वाले सहेजे गए पते पात्र हैं।" /></p>
               </div>
             )}
             {deliveryMethod === 'STANDARD' && addressId !== 'NEW' && slotAddress === addressId && slotsUnavailable && (
               <p role="status"><Copy en="Scheduled windows are temporarily unavailable." hi="तय समय की डिलीवरी अभी उपलब्ध नहीं है।" /></p>
             )}
 
-            <label className="block rounded-2xl bg-white p-6 text-sm font-semibold shadow-sm">Notes for seller (optional)
+            <label className="block rounded-2xl bg-white p-4 text-sm font-semibold shadow-sm sm:p-5">Notes for seller (optional)
               <textarea maxLength={500} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-2 w-full rounded-lg border px-3 py-3 font-normal" />
             </label>
           </section>
 
-          <aside className="h-fit rounded-2xl bg-white p-6 shadow-sm">
+          <aside className="h-fit rounded-2xl bg-white p-4 shadow-sm sm:p-5">
             <h2 className="text-lg font-bold"><Copy en="Order summary" hi="ऑर्डर का सारांश" /></h2>
             <div className="mt-4 space-y-3">
               {items.map((item) => <div key={item.id} className="flex justify-between gap-4 text-sm">
@@ -406,7 +560,7 @@ export default function BodhiMartCheckoutPage() {
                 : <Copy en="Pay on delivery." hi="डिलीवरी पर भुगतान करें।" />}{' '}
               <Copy en="Payment remains pending until BodhiMart confirms receipt." hi="BodhiMart की पुष्टि तक भुगतान लंबित रहेगा।" />
             </p>
-            <button type="submit" disabled={submitting || invalidItems || !items.length} className="mt-5 w-full rounded-xl bg-green-700 px-5 py-3 font-bold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-600">
+            <button type="submit" disabled={busy || invalidItems || !items.length || (quick && !chosenSlot)} className="mt-5 w-full rounded-xl bg-green-700 px-5 py-3 font-bold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-600">
               {submitting ? <Copy en="Placing order…" hi="ऑर्डर भेजा जा रहा है…" /> : <Copy en="Place order" hi="ऑर्डर करें" />}
             </button>
           </aside>
