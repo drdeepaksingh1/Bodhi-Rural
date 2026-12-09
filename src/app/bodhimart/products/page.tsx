@@ -5,6 +5,7 @@ import { ProductCardSummary } from '../ProductCardSummary';
 import { Copy, useBodhiMartLanguage } from '../language';
 import ProductPhoto from "../ProductPhoto";
 import Link from "next/link";
+import { Search, SlidersHorizontal } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase/client";
@@ -128,6 +129,9 @@ function getProductPlaceholder(product: Product, categoryName = "") {
   return "🌾";
 }
 
+const filterLabel = "min-w-0 text-xs font-medium text-gray-700";
+const filterControl = "!m-0 h-10 w-full min-w-0 rounded-md border border-gray-300 !px-2 !py-0 text-sm outline-none focus:border-green-600 focus:ring-2 focus:ring-green-100 lg:h-9 lg:text-xs";
+
 export default function BodhiMartProductsPage() {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
@@ -144,6 +148,7 @@ export default function BodhiMartProductsPage() {
   const [error, setError] = useState("");
 
   const [search, setSearch] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [category, setCategory] = useState("ALL");
   const [sort, setSort] = useState("DEFAULT");
   const [stockFilter, setStockFilter] = useState("ALL");
@@ -632,134 +637,61 @@ export default function BodhiMartProductsPage() {
 
       {/* Main */}
       <section className="mx-auto max-w-7xl px-3 py-3 sm:px-6 sm:py-6 lg:px-8">
-        {/* Search and filters */}
-        <div className="mb-3 rounded-xl bg-white p-3 shadow-sm">
-          <nav aria-label={language === "hi" ? "श्रेणियाँ" : "Categories"} className="mb-2 flex gap-1.5 overflow-x-auto pb-2">
+        <div className="mb-3 rounded-xl bg-white p-2.5 shadow-sm">
+          <nav aria-label={language === "hi" ? "श्रेणियाँ" : "Categories"} className="mb-2 flex gap-1.5 overflow-x-auto pb-1">
             <button type="button" aria-pressed={!parent} onClick={() => setCategory("ALL")}
-              className={`min-h-10 shrink-0 rounded-full px-3 text-xs font-semibold ${!parent ? "bg-green-800 text-white" : "bg-green-50 text-green-900"}`}>
+              className={`min-h-9 shrink-0 rounded-full px-2.5 text-xs font-semibold lg:min-h-8 ${!parent ? "bg-green-800 text-white" : "bg-green-50 text-green-900"}`}>
               <Copy en="All" hi="सभी" />
             </button>
             {categories.filter((item) => !item.parent_id).map((item) => (
               <button key={item.id} type="button" aria-pressed={parent?.id === item.id}
                 onClick={() => setCategory(item.id)}
-                className={`min-h-10 shrink-0 rounded-full px-3 text-xs font-semibold ${parent?.id === item.id ? "bg-green-800 text-white" : "bg-green-50 text-green-900"}`}>
+                className={`min-h-9 shrink-0 rounded-full px-2.5 text-xs font-semibold lg:min-h-8 ${parent?.id === item.id ? "bg-green-800 text-white" : "bg-green-50 text-green-900"}`}>
                 {categoryLabel(item)}
               </button>
             ))}
           </nav>
-          <div className="[display:grid] grid-cols-3 gap-2 [&>div]:min-w-0">
-            <div className="col-span-3">
-              <label className="mb-1 block text-sm font-medium text-gray-700">
-                <Copy en="Search Products" hi="उत्पाद खोजें" />
-              </label>
 
+          <div className="flex flex-wrap items-start gap-2 lg:flex-nowrap">
+            <div className="relative min-w-0 flex-1 lg:flex-[1.35]">
+              <label htmlFor="catalog-search" className="sr-only">
+                <Copy en="Search products" hi="उत्पाद खोजें" />
+              </label>
+              <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-green-800" />
               <input
-                type="text"
+                id="catalog-search"
+                type="search"
                 value={search}
-                onChange={(e) =>
-                  setSearch(e.target.value)
-                }
-                placeholder="Search product, SKU or brand..."
-                className="w-full rounded-lg border border-gray-300 px-2! py-2! my-0! text-sm outline-none focus:border-green-600 focus:ring-2 focus:ring-green-100"
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={language === "hi" ? "उत्पाद, SKU या ब्रांड खोजें…" : "Search product, SKU or brand…"}
+                className="!m-0 h-10 min-w-0 w-full rounded-md border border-gray-300 !py-0 !pl-8 !pr-2 text-sm outline-none focus:border-green-600 focus:ring-2 focus:ring-green-100 lg:h-9 lg:text-xs"
               />
             </div>
 
-            <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">
-                <Copy en="Category" hi="श्रेणी" />
+            <button type="button" aria-controls="catalog-filters" aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen(!filtersOpen)}
+              className="flex h-10 shrink-0 items-center gap-1.5 rounded-md border border-green-200 bg-green-50 px-2.5 text-xs font-semibold text-green-900 hover:bg-green-100 lg:hidden">
+              <SlidersHorizontal size={16} aria-hidden="true" />
+              <Copy en="Filters" hi="फ़िल्टर" />
+            </button>
+
+            <div id="catalog-filters"
+              className={`${filtersOpen ? "[display:grid]" : "hidden"} w-full grid-cols-2 gap-2 lg:[display:grid] lg:w-auto lg:flex-[5] ${subcategories.length ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
+              <label className={filterLabel}>
+                <span className="mb-1 block lg:sr-only"><Copy en="Category" hi="श्रेणी" /></span>
+                <select value={parent?.id ?? "ALL"} onChange={(event) => setCategory(event.target.value)} className={filterControl}>
+                  <option value="ALL">{language === "hi" ? "सभी श्रेणियाँ" : "All categories"}</option>
+                  {categories.filter((item) => !item.parent_id).map((item) => (
+                    <option key={item.id} value={item.id}>{categoryLabel(item)}</option>
+                  ))}
+                </select>
               </label>
 
-              <select
-                aria-label={language === "hi" ? "श्रेणी" : "Category"}
-                value={parent?.id ?? "ALL"}
-                onChange={(event) => setCategory(event.target.value)}
-                className="w-full rounded-lg border border-gray-300 px-2! py-2! my-0! text-sm outline-none focus:border-green-600"
-              >
-                <option value="ALL">{language === "hi" ? "सभी श्रेणियाँ" : "All categories"}</option>
-                {categories.filter((item) => !item.parent_id).map((item) => (
-                  <option key={item.id} value={item.id}>{categoryLabel(item)}</option>
-                ))}
-              </select>
-
-            </div>
-
-            <div>
-              <label htmlFor="catalog-sort" className="mb-1 block text-sm font-medium text-gray-700">
-                <Copy en="Sort By" hi="क्रम चुनें" />
-              </label>
-
-              <select
-                id="catalog-sort"
-                value={sort}
-                onChange={(e) =>
-                  setSort(e.target.value)
-                }
-                className="w-full rounded-lg border border-gray-300 px-2! py-2! my-0! text-sm outline-none focus:border-green-600"
-              >
-                <option value="DEFAULT">
-                  <Copy en="In stock first" hi="स्टॉक वाले पहले" />
-                </option>
-
-                <option value="PRICE_LOW">
-                  <Copy en="Price: Low to High" hi="कीमत: कम से अधिक" />
-                </option>
-
-                <option value="PRICE_HIGH">
-                  <Copy en="Price: High to Low" hi="कीमत: अधिक से कम" />
-                </option>
-
-                <option value="SAVINGS">
-                  <Copy en="Highest Savings" hi="सबसे ज़्यादा बचत" />
-                </option>
-
-                <option value="NEWEST"><Copy en="Newest" hi="नए उत्पाद" /></option>
-                <option value="TOP_RATED"><Copy en="Top rated" hi="सबसे अच्छी रेटिंग" /></option>
-                <option value="NAME">
-                  <Copy en="Product Name" hi="उत्पाद का नाम" />
-                </option>
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="catalog-availability" className="mb-1 block text-sm font-medium text-gray-700">
-                <Copy en="Availability" hi="उपलब्धता" />
-              </label>
-              <select
-                id="catalog-availability"
-                value={stockFilter}
-                onChange={(e) => setStockFilter(e.target.value)}
-                className="w-full rounded-lg border border-gray-300 px-2! py-2! my-0! text-sm outline-none focus:border-green-600"
-              >
-                <option value="ALL"><Copy en="All products" hi="सभी उत्पाद" /></option>
-                <option value="IN_STOCK"><Copy en="In stock" hi="स्टॉक में" /></option>
-                <option value="OUT_OF_STOCK"><Copy en="Out of stock" hi="स्टॉक खत्म" /></option>
-              </select>
-            </div>
-            <label className="block text-sm font-medium text-gray-700">
-              <Copy en="Maximum price" hi="अधिकतम कीमत" />
-              <select value={maximumPrice} onChange={(event) => setMaximumPrice(Number(event.target.value))}
-                className="w-full rounded-lg border border-gray-300 px-2! py-2! my-0! text-sm">
-                <option value={0}><Copy en="Any price" hi="कोई भी कीमत" /></option>
-                {[100, 250, 500, 1000, 2500].map((amount) => <option key={amount} value={amount}>₹{amount.toLocaleString("en-IN")}</option>)}
-              </select>
-            </label>
-            <label className="block text-sm font-medium text-gray-700">
-              <Copy en="Minimum rating" hi="न्यूनतम रेटिंग" />
-              <select value={minimumRating} onChange={(event) => setMinimumRating(Number(event.target.value))}
-                className="w-full rounded-lg border border-gray-300 px-2! py-2! my-0! text-sm">
-                <option value={0}><Copy en="Any rating" hi="कोई भी रेटिंग" /></option>
-                <option value={3}><Copy en="3 stars and up" hi="3 स्टार और ऊपर" /></option>
-                <option value={4}><Copy en="4 stars and up" hi="4 स्टार और ऊपर" /></option>
-              </select>
-            </label>
               {subcategories.length > 0 && (
-                <label className="col-span-3 block text-sm font-medium text-gray-700">
-                  <Copy en="Subcategory" hi="उपश्रेणी" />
-                  <select
-                    value={selected?.id === parent?.id ? "" : selected?.id ?? ""}
-                    onChange={(event) => setCategory(event.target.value || parent?.id || "ALL")}
-                    className="mt-1 w-full rounded-lg border border-gray-300 px-2! py-2! my-0! text-sm"
-                  >
+                <label className={filterLabel}>
+                  <span className="mb-1 block lg:sr-only"><Copy en="Subcategory" hi="उपश्रेणी" /></span>
+                  <select value={selected?.id === parent?.id ? "" : selected?.id ?? ""}
+                    onChange={(event) => setCategory(event.target.value || parent?.id || "ALL")} className={filterControl}>
                     <option value="">{language === "hi" ? "सभी उपश्रेणियाँ" : "All subcategories"}</option>
                     {subcategories.map((item) => (
                       <option key={item.id} value={item.id}>{categoryLabel(item)}</option>
@@ -767,6 +699,46 @@ export default function BodhiMartProductsPage() {
                   </select>
                 </label>
               )}
+
+              <label className={filterLabel}>
+                <span className="mb-1 block lg:sr-only"><Copy en="Sort by" hi="क्रम चुनें" /></span>
+                <select id="catalog-sort" value={sort} onChange={(event) => setSort(event.target.value)} className={filterControl}>
+                  <option value="DEFAULT"><Copy en="In stock first" hi="स्टॉक वाले पहले" /></option>
+                  <option value="PRICE_LOW"><Copy en="Price: Low to High" hi="कीमत: कम से अधिक" /></option>
+                  <option value="PRICE_HIGH"><Copy en="Price: High to Low" hi="कीमत: अधिक से कम" /></option>
+                  <option value="SAVINGS"><Copy en="Highest Savings" hi="सबसे ज़्यादा बचत" /></option>
+                  <option value="NEWEST"><Copy en="Newest" hi="नए उत्पाद" /></option>
+                  <option value="TOP_RATED"><Copy en="Top rated" hi="सबसे अच्छी रेटिंग" /></option>
+                  <option value="NAME"><Copy en="Product Name" hi="उत्पाद का नाम" /></option>
+                </select>
+              </label>
+
+              <label className={filterLabel}>
+                <span className="mb-1 block lg:sr-only"><Copy en="Availability" hi="उपलब्धता" /></span>
+                <select id="catalog-availability" value={stockFilter} onChange={(event) => setStockFilter(event.target.value)} className={filterControl}>
+                  <option value="ALL"><Copy en="All products" hi="सभी उत्पाद" /></option>
+                  <option value="IN_STOCK"><Copy en="In stock" hi="स्टॉक में" /></option>
+                  <option value="OUT_OF_STOCK"><Copy en="Out of stock" hi="स्टॉक खत्म" /></option>
+                </select>
+              </label>
+
+              <label className={filterLabel}>
+                <span className="mb-1 block lg:sr-only"><Copy en="Maximum price" hi="अधिकतम कीमत" /></span>
+                <select value={maximumPrice} onChange={(event) => setMaximumPrice(Number(event.target.value))} className={filterControl}>
+                  <option value={0}><Copy en="Any price" hi="कोई भी कीमत" /></option>
+                  {[100, 250, 500, 1000, 2500].map((amount) => <option key={amount} value={amount}>₹{amount.toLocaleString("en-IN")}</option>)}
+                </select>
+              </label>
+
+              <label className={filterLabel}>
+                <span className="mb-1 block lg:sr-only"><Copy en="Minimum rating" hi="न्यूनतम रेटिंग" /></span>
+                <select value={minimumRating} onChange={(event) => setMinimumRating(Number(event.target.value))} className={filterControl}>
+                  <option value={0}><Copy en="Any rating" hi="कोई भी रेटिंग" /></option>
+                  <option value={3}><Copy en="3 stars and up" hi="3 स्टार और ऊपर" /></option>
+                  <option value={4}><Copy en="4 stars and up" hi="4 स्टार और ऊपर" /></option>
+                </select>
+              </label>
+            </div>
           </div>
         </div>
 
