@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { OrderPayment } from '../../order-payment';
 import { BuyerDeliveryLocation } from '../../DeliveryLocation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -193,7 +194,7 @@ export default function BodhiMartOrderReceiptPage() {
                 <div className="text-sm sm:text-right">
                   <p><span className="text-gray-500">Order status:</span> <strong>{title(order.order_status)}</strong></p>
                   <p className="mt-1"><span className="text-gray-500">Payment:</span> <strong>{title(order.payment_status)}</strong></p>
-                  <p className="mt-1"><span className="text-gray-500">Payment method:</span> <strong>{order.payment_status === 'PAID' ? 'Paid' : order.payment_method === 'PAY_AT_PICKUP' ? 'Pay at pickup' : 'Pay on delivery'}</strong></p>
+
                 </div>
               </div>
             </header>
@@ -209,12 +210,10 @@ export default function BodhiMartOrderReceiptPage() {
             </div>
 
             <div className="space-y-7 p-6 sm:p-8">
-              {order.payment_status.toUpperCase() === 'PENDING' && (
-                <section role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-                  <h2 className="font-bold">Payment is due {order.payment_method === 'PAY_AT_PICKUP' ? 'at pickup' : 'when your order is delivered'}</h2>
-                  <p className="mt-1">Pay the seller directly. Your order will show as paid after BodhiMart confirms the collection.</p>
-                </section>
-              )}
+              {order.payment_status === 'PENDING' &&
+                !['CANCELLED', 'RETURN_REQUESTED', 'RETURNED', 'REFUNDED'].includes(order.order_status) && (
+                  <OrderPayment orderId={order.id} pickup={order.payment_method === 'PAY_AT_PICKUP'} />
+                )}
               {order.payment_status.toUpperCase() === 'PAID' && (
                 <section role="status" className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-900">
                   <h2 className="font-bold">Payment confirmed</h2>

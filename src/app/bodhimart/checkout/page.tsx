@@ -1,6 +1,7 @@
 "use client";
 
 import { Copy } from '../language';
+import { OrderPayment } from '../order-payment';
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -283,12 +284,9 @@ export default function BodhiMartCheckoutPage() {
         <h1 className="mt-4 text-2xl font-bold"><Copy en="Order placed" hi="ऑर्डर हो गया" /></h1>
         <p className="mt-3 text-gray-600"><Copy en="Order number:" hi="ऑर्डर संख्या:" /> <strong>{order.order_number}</strong></p>
         <p className="mt-2">Total: {money(order.total_amount)}</p>
-        <p className="mt-3 text-sm text-amber-800">
-          {order.delivery_method === "PICKUP"
-            ? <Copy en="Pay the seller when you collect your order." hi="ऑर्डर लेते समय विक्रेता को भुगतान करें।" />
-            : <Copy en="Pay the seller when your order is delivered." hi="ऑर्डर मिलने पर विक्रेता को भुगतान करें।" />}
-          {" "}<Copy en="Payment remains pending until an administrator confirms it was received." hi="प्रशासक की पुष्टि तक भुगतान लंबित रहेगा।" />
-        </p>
+        <div className="mt-4 text-left">
+          <OrderPayment orderId={order.order_id} pickup={order.delivery_method === "PICKUP"} />
+        </div>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Link className="inline-block rounded-lg border border-green-700 px-5 py-3 font-semibold text-green-800" href={`/bodhimart/orders/${order.order_id}`}><Copy en="View / print summary" hi="सारांश देखें या प्रिंट करें" /></Link>
           <Link className="inline-block rounded-lg bg-green-700 px-5 py-3 font-semibold text-white" href="/bodhimart/orders"><Copy en="View my orders" hi="मेरे ऑर्डर देखें" /></Link>
