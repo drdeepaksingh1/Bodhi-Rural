@@ -146,7 +146,7 @@ export default function BodhiMartAccountPage() {
 
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
 
-      <nav aria-label="Buyer account shortcuts" className="grid grid-cols-4 gap-2">
+      <nav aria-label="Buyer account shortcuts" className="[display:grid] grid-cols-4 gap-2">
         {shortcuts.map(({ href, title, hi, Icon, count }) => (
           <Link key={href} href={href} className={`flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border border-[#cfdfcf] p-1 text-center text-[clamp(.62rem,2vw,1rem)] font-bold ${href === '#billing' ? 'bg-[#ddf5d8]' : 'bg-[#f8fcf5]'}`}>
             <Icon size={24} className="text-[#08751e]" aria-hidden="true" />
@@ -155,7 +155,7 @@ export default function BodhiMartAccountPage() {
         ))}
       </nav>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="[display:grid] gap-3 min-[390px]:grid-cols-2">
         {[
           { id: 'billing', title: 'My Payments & Billing', hi: 'मेरे भुगतान और बिल', items: billing, Icon: CreditCard },
           { id: 'account-tools', title: 'Account Tools', hi: 'खाता विकल्प', items: tools, Icon: CircleUserRound },
