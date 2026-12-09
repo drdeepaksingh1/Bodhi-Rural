@@ -45,7 +45,8 @@ async function handle(request: NextRequest, { params }: Context) {
     }
     if (order.payment_status !== 'PENDING'
       || ['CANCELLED', 'RETURN_REQUESTED', 'RETURNED', 'REFUNDED'].includes(order.order_status)
-      || Number(order.total_amount) < 1 || current?.state === 'PAID') {
+      || Number(order.total_amount) < 1 || current?.state === 'PAID'
+      || (order.order_status === 'DELIVERED' && !current)) {
       return NextResponse.json({ state: 'unavailable' });
     }
 

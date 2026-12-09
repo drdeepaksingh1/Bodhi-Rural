@@ -13,6 +13,7 @@ type SellerOrder = {
   status: string;
   subtotal: number | null;
   seller_amount: number | null;
+  razorpay_collection_state: 'OPEN' | 'PAID' | null;
   created_at: string;
 };
 type MarketplaceOrder = {
@@ -26,6 +27,8 @@ type MarketplaceOrder = {
   total_amount: number;
   created_at: string;
 };
+type CollectionState = 'OPEN' | 'PAID';
+type SellerPayment = { order_id: string; collection_state: CollectionState };
 type DeliveryWindow = { order_id: string; delivery_window_start: string; delivery_window_end: string };
 type OrderItem = {
   order_id: string;
@@ -47,6 +50,8 @@ export default function SellerOrdersPage() {
   const [seller, setSeller] = useState<Seller | null>(null);
   const [orders, setOrders] = useState<SellerOrder[]>([]);
   const [marketOrders, setMarketOrders] = useState<Record<string, MarketplaceOrder>>({});
+  const [paymentStatusAvailable, setPaymentStatusAvailable] = useState(false);
+  const [payments, setPayments] = useState<Record<string, CollectionState>>({});
   const [windows, setWindows] = useState<Record<string, DeliveryWindow>>({});
   const [itemsByOrder, setItemsByOrder] = useState<Record<string, OrderItem[]>>({});
   const [loading, setLoading] = useState(true);
@@ -105,10 +110,11 @@ export default function SellerOrdersPage() {
       if (ids.length === 0) {
         setMarketOrders({});
         setItemsByOrder({});
+        setPayments({});
         return;
       }
 
-      const [marketResult, itemResult, windowResult] = await Promise.all([
+      const [marketResult, itemResult, windowResult, paymentResult] = await Promise.all([
         supabase
           .from('marketplace_orders')
           .select('id, order_number, order_status, payment_status, payment_method, delivery_method, customer_notes, total_amount, created_at')
@@ -119,6 +125,7 @@ export default function SellerOrdersPage() {
           .eq('seller_id', sellerData.id)
           .in('order_id', ids),
         supabase.rpc('bodhimart_seller_delivery_windows', { p_orders: ids }),
+        supabase.rpc('bodhimart_seller_razorpay_statuses', { p_orders: ids }),
       ]);
       if (marketResult.error) throw marketResult.error;
       if (itemResult.error) throw itemResult.error;
@@ -131,6 +138,8 @@ export default function SellerOrdersPage() {
         itemMap[row.order_id].push(row);
       }
       setWindows(Object.fromEntries(((windowResult.data ?? []) as DeliveryWindow[]).map((window) => [window.order_id, window])));
+      setPaymentStatusAvailable(!paymentResult.error);
+      setPayments(Object.fromEntries(((paymentResult.data ?? []) as SellerPayment[]).map((row) => [row.order_id, row.collection_state])));
       setMarketOrders(marketMap);
       setItemsByOrder(itemMap);
     } catch (cause) {
@@ -431,7 +440,19 @@ const statuses = useMemo(() => orders.map((order) => order.status).filter((statu
                             </button>
                           )}
                           <span className="muted">
-                            Payment: {readable(market?.payment_status)} · {market?.payment_method === 'PAY_AT_PICKUP' ? 'collect at pickup' : 'collect on delivery'}
+                            {payments[order.order_id] === 'PAID' ? (
+                              <Copy en="Paid through Razorpay" hi="रेज़रपे से भुगतान हो गया" />
+                            ) : payments[order.order_id] === 'OPEN' ? (
+                              <Copy en="Razorpay payment pending. Wait for confirmation before collecting." hi="रेज़रपे भुगतान लंबित है। भुगतान लेने से पहले पुष्टि की प्रतीक्षा करें।" />
+                            ) : market?.payment_status === 'PAID' ? (
+                              <Copy en="Payment confirmed" hi="भुगतान की पुष्टि हो गई" />
+                            ) : !paymentStatusAvailable ? (
+                              <Copy en="Check payment status with BodhiMart" hi="बोधिमार्ट से भुगतान की स्थिति जाँचें" />
+                            ) : market?.payment_method ? (
+                              <>Payment: {readable(market.payment_status)} · {market.payment_method === 'PAY_AT_PICKUP' ? 'collect at pickup' : 'collect on delivery'}</>
+                            ) : (
+                              <Copy en="Check payment status with BodhiMart" hi="बोधिमार्ट से भुगतान की स्थिति जाँचें" />
+                            )}
                           </span>
                         </div>
                       </div>

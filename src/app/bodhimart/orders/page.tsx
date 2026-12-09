@@ -16,6 +16,7 @@ type CustomerOrder = {
   total_amount: number;
   payment_status: string;
   payment_method: string;
+  razorpay_collection_state: 'OPEN' | 'PAID' | null;
   order_status: string;
   delivery_method: string;
   created_at: string;
@@ -159,15 +160,17 @@ export default function BodhiMartOrdersPage() {
         return;
       }
 
-      const { data: orderRows, error: ordersError } = await supabase
-        .from('marketplace_orders')
-        .select('id, order_number, subtotal, discount_amount, delivery_charge, tax_amount, total_amount, payment_status, payment_method, order_status, delivery_method, created_at')
+      const orderFields = 'id, order_number, subtotal, discount_amount, delivery_charge, tax_amount, total_amount, payment_status, payment_method, order_status, delivery_method, created_at';
+      const loadCustomerOrders = (fields: string) => supabase.from('marketplace_orders')
+        .select(fields)
         .eq('customer_user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(100);
 
-      if (ordersError) throw ordersError;
-      const customerOrders = (orderRows || []) as CustomerOrder[];
+      let result = await loadCustomerOrders(orderFields + ', razorpay_collection_state');
+      if (result.error?.code === '42703') result = await loadCustomerOrders(orderFields);
+      if (result.error) throw result.error;
+      const customerOrders = (result.data ?? []) as unknown as CustomerOrder[];
       setOrders(customerOrders);
 
       if (customerOrders.length === 0) {
@@ -281,6 +284,7 @@ export default function BodhiMartOrdersPage() {
               const canCancel =
                 order.order_status.toUpperCase() === 'PLACED' &&
                 order.payment_status.toUpperCase() === 'PENDING' &&
+                order.razorpay_collection_state !== 'OPEN' &&
                 sellerPackages.length > 0 &&
                 sellerPackages.every((sellerPackage) => sellerPackage.status.toUpperCase() === 'PLACED');
 
@@ -296,7 +300,10 @@ export default function BodhiMartOrdersPage() {
                     <span className={`rounded-full px-3 py-1.5 text-xs font-bold ${statusClass(order.order_status)}`}>{label(order.order_status)}</span>
                     <span className={`rounded-full px-3 py-1.5 text-xs font-bold ${statusClass(order.payment_status)}`}>Payment: {label(order.payment_status)}</span>
                     <span className="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900">
-                      {order.payment_status === 'PAID' ? 'Paid' : order.payment_method === 'PAY_AT_PICKUP' ? 'Pay at pickup' : 'Pay on delivery'}
+                      {order.razorpay_collection_state === 'OPEN' ? <Copy en="Razorpay payment pending" hi="रेज़रपे भुगतान लंबित है" />
+                        : order.razorpay_collection_state === 'PAID' && order.payment_status === 'PAID' ? <Copy en="Paid through Razorpay" hi="रेज़रपे से भुगतान हो गया" />
+                        : order.payment_status === 'PAID' ? 'Paid'
+                        : order.payment_method === 'PAY_AT_PICKUP' ? 'Pay at pickup' : 'Pay on delivery'}
                     </span>
                     <Link href={`/bodhimart/orders/${order.id}`} className="rounded-full border border-green-700 px-3 py-1.5 text-xs font-bold text-green-800 hover:bg-green-50"><Copy en="View / print summary" hi="सारांश देखें या प्रिंट करें" /></Link>
                     {canCancel && (

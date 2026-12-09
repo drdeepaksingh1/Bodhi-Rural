@@ -1,3 +1,7 @@
+-- Display the online collection status through the existing order read policies.
+alter table public.marketplace_orders add column razorpay_collection_state text
+  check (razorpay_collection_state in ('OPEN','PAID'));
+
 create table public.bodhimart_razorpay_attempts (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null references public.marketplace_orders(id) on delete restrict,
@@ -40,6 +44,7 @@ begin
   select * into attempt from public.bodhimart_razorpay_attempts
     where order_id = p_order_id and state <> 'CLOSED';
   if not found then
+    if order_row.order_status = 'DELIVERED' then return null; end if;
     insert into public.bodhimart_razorpay_attempts(order_id, amount_paise)
       values (p_order_id, (order_row.total_amount * 100)::bigint) returning * into attempt;
   end if;
@@ -78,8 +83,10 @@ begin
     end if;
     update public.bodhimart_razorpay_attempts set state = 'CLOSED', link_id = p_link_id
       where id = attempt.id returning * into attempt;
+    update public.marketplace_orders set razorpay_collection_state = null where id = attempt.order_id;
   elsif p_state in ('OPEN','PAID') then
     if order_row.payment_status <> 'PENDING'
+      or (attempt.state = 'CREATING' and order_row.order_status = 'DELIVERED')
       or order_row.order_status in ('CANCELLED','RETURN_REQUESTED','RETURNED','REFUNDED')
       or order_row.total_amount * 100 <> attempt.amount_paise
     then return null; end if;
@@ -88,8 +95,10 @@ begin
       set state = p_state, link_id = p_link_id, payment_id = p_payment_id,
           paid_at = case when p_state = 'PAID' then now() else null end
       where id = attempt.id returning * into attempt;
-    if p_state = 'PAID' then
-      update public.marketplace_orders set payment_status = 'PAID', updated_at = now()
+    if p_state = 'PAID' or order_row.razorpay_collection_state is distinct from 'OPEN' then
+      update public.marketplace_orders
+        set payment_status = case when p_state = 'PAID' then 'PAID' else payment_status end,
+            razorpay_collection_state = p_state, updated_at = now()
         where id = attempt.order_id;
     end if;
   else
@@ -124,3 +133,35 @@ revoke all on function public.bodhimart_claim_razorpay_attempt(uuid, uuid) from 
 revoke all on function public.bodhimart_update_razorpay_attempt(uuid, text, text, bigint, text) from public, anon, authenticated;
 grant execute on function public.bodhimart_claim_razorpay_attempt(uuid, uuid) to service_role;
 grant execute on function public.bodhimart_update_razorpay_attempt(uuid, text, text, bigint, text) to service_role;
+
+-- Sellers can see collection status for their orders without access to the
+-- master buyer record or any provider identifiers.
+create schema bodhimart_payment_private;
+revoke all on schema bodhimart_payment_private from public, anon, authenticated;
+grant usage on schema bodhimart_payment_private to authenticated;
+
+create function bodhimart_payment_private.seller_razorpay_statuses(p_orders uuid[])
+returns table(order_id uuid, collection_state text)
+language sql stable security definer set search_path = '' as $$
+  select o.id, o.razorpay_collection_state
+  from public.marketplace_orders o
+  where cardinality(p_orders) <= 100
+    and o.id = any (p_orders)
+    and o.razorpay_collection_state is not null
+    and exists (
+      select 1 from public.marketplace_seller_orders so
+      join public.marketplace_sellers s on s.id = so.seller_id
+      where so.order_id = o.id and s.status = 'ACTIVE' and s.user_id = (select auth.uid())
+    );
+$$;
+
+create function public.bodhimart_seller_razorpay_statuses(p_orders uuid[])
+returns table(order_id uuid, collection_state text)
+language sql stable security invoker set search_path = '' as $$
+  select * from bodhimart_payment_private.seller_razorpay_statuses(p_orders);
+$$;
+
+revoke all on function bodhimart_payment_private.seller_razorpay_statuses(uuid[]) from public, anon, authenticated;
+revoke all on function public.bodhimart_seller_razorpay_statuses(uuid[]) from public, anon, authenticated;
+grant execute on function bodhimart_payment_private.seller_razorpay_statuses(uuid[]) to authenticated;
+grant execute on function public.bodhimart_seller_razorpay_statuses(uuid[]) to authenticated;
