@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { getRazorpayConfig, linkPattern, paymentDatabase, readAttempt, reconcileAttempt, uuidPattern, verifyRazorpayWebhook } from '@/lib/bodhimart/razorpay';
+import { getRazorpayConfig, linkPattern, paymentDatabase, readAttempt, reconcileAttempt, uuidPattern, verifyRazorpayWebhook } from '../../../../../lib/bodhimart/razorpay';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;

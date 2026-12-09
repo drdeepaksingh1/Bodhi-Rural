@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
-import { claimAttempt, getRazorpayConfig, paymentDatabase, readAttempt, reconcileAttempt, uuidPattern } from '@/lib/bodhimart/razorpay';
+import { createClient } from '../../../../../lib/supabase/server';
+import { claimAttempt, getRazorpayConfig, paymentDatabase, readAttempt, reconcileAttempt, uuidPattern } from '../../../../../lib/bodhimart/razorpay';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
