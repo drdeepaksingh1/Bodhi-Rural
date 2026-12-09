@@ -19,6 +19,7 @@ type MarketplaceOrder = {
   total_amount: number;
   payment_status: string;
   payment_method: string;
+  razorpay_collection_state?: 'OPEN' | 'PAID' | null;
   order_status: string;
   delivery_method: string | null;
   customer_notes: string | null;
@@ -703,7 +704,13 @@ export default async function OrderManagementPage({
                       </div>
                     </div>
 
-                    {order.payment_status === 'PENDING' && order.order_status !== 'CANCELLED' && (
+                    {order.razorpay_collection_state === 'OPEN' && (
+                      <p className="mt-4 rounded-xl bg-amber-50 p-4 text-sm font-semibold text-amber-950">
+                        The buyer has an active Razorpay link. They can close it from the order summary if they want to pay the seller directly.
+                      </p>
+                    )}
+                    {order.payment_status === 'PENDING' && order.order_status !== 'CANCELLED' &&
+                      order.razorpay_collection_state !== 'OPEN' && (
                       <form action={confirmManualPayment} className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
                         <p className="text-sm font-semibold text-amber-950">
                           {order.payment_method === 'PAY_AT_PICKUP' ? 'Collect payment at pickup.' : 'Collect payment when the order is delivered.'}
@@ -762,7 +769,9 @@ export default async function OrderManagementPage({
 
                       <InfoItem
                         label="Manual Payment Method"
-                        value={order.payment_method === 'PAY_AT_PICKUP' ? 'Pay at pickup' : 'Pay on delivery'}
+                        value={order.razorpay_collection_state === 'PAID' ? 'Razorpay'
+                          : order.razorpay_collection_state === 'OPEN' ? 'Razorpay payment pending'
+                          : order.payment_method === 'PAY_AT_PICKUP' ? 'Pay at pickup' : 'Pay on delivery'}
                       />
 
                       <InfoItem
