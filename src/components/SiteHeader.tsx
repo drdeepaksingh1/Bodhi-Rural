@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Copy } from '../app/bodhimart/language';
+import { usesBuyerLayout } from '../app/bodhimart/buyer-layout-routes';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useEffectEvent, useState } from 'react';
@@ -92,6 +93,8 @@ export default function SiteHeader() {
 
     return false;
   }
+
+  if (usesBuyerLayout(pathname)) return null;
 
   return (
     <header

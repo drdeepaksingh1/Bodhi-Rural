@@ -1,0 +1,22 @@
+'use client';
+
+import { Search } from 'lucide-react';
+import { Copy, useBodhiMartLanguage } from './language';
+import styles from './buyer-storefront.module.css';
+
+export default function BuyerSearch({ title, hindiTitle, category }: {
+  title: string;
+  hindiTitle: string;
+  category: string;
+}) {
+  const language = useBodhiMartLanguage();
+  return (
+    <form action="/bodhimart/products" role="search" className={styles.search}>
+      {category && <input type="hidden" name="category" value={category} />}
+      <Search size={21} aria-hidden="true" />
+      <label htmlFor="mart-search" className="sr-only"><Copy en={title} hi={hindiTitle} /></label>
+      <input id="mart-search" name="search" type="search" maxLength={100} placeholder={language === 'hi' ? hindiTitle : title} />
+      <button type="submit"><Copy en="Search" hi="खोजें" /></button>
+    </form>
+  );
+}

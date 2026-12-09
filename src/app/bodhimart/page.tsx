@@ -1,22 +1,11 @@
+import Image from 'next/image';
+import Link from 'next/link';
+import type { Metadata } from 'next';
+import { ArrowRight, CalendarDays, MapPin, ShieldCheck, Store, Zap } from 'lucide-react';
 import { Copy } from './language';
 import ShopProducts from './ShopProducts';
-import type { Metadata } from "next";
-import Link from "next/link";
-import Image from "next/image";
-
-import printStyles from "./bodhimart-print.module.css";
-import {
-  ArrowRight,
-  Search,
-  Carrot,
-  Droplets,
-  Leaf,
-  PackageSearch,
-  ShoppingBasket,
-  Wheat,
-  Utensils,
-} from "lucide-react";
-
+import BuyerSearch from './BuyerSearch';
+import styles from './buyer-storefront.module.css';
 export const metadata: Metadata = {
   title: "BodhiMart | Farm & Rural Marketplace",
   description:
@@ -37,180 +26,133 @@ export const metadata: Metadata = {
   },
 };
 
-const categories = [
-  {
-    name: "Hotels & restaurants",
-    detail: "Browse meals and snacks listed by local hotels and restaurants.",
-    icon: Utensils,
-    color: "bg-[#f8efd9] text-[#8b651d]",
-    href: "/bodhimart/products?category=hotels-restaurants",
-    action: "Browse meals",
-    hindi: { name: "होटल और रेस्तराँ", detail: "स्थानीय होटलों और रेस्तराँ के भोजन और नाश्ते देखें।", action: "भोजन देखें" },
-  },
-  {
-    name: "Groceries & daily essentials",
-    hindi: { name: "किराना और रोज़मर्रा का सामान", detail: "घर और खेत के लिए किराना और ज़रूरी सामान।", action: "किराना देखें" },
-    detail: "Everyday food and household essentials for home and farm.",
-    icon: ShoppingBasket,
-    color: "bg-[#e8f1e8] text-[#27623b]",
-    href: "/bodhimart/products?category=groceries",
-    action: "Shop groceries",
-  },
-  {
-    name: "Fresh produce",
-    hindi: { name: "ताज़ी सब्ज़ियाँ और फल", detail: "मौसमी सब्ज़ियाँ, फल और साग।", action: "ताज़े उत्पाद देखें" },
-    detail: "Seasonal vegetables, fruit and leafy greens.",
-    icon: Carrot,
-    color: "bg-[#e8f1e8] text-[#27623b]",
-    href: "/bodhimart/products?category=fresh-produce",
-    action: "Shop fresh produce",
-  },
-  {
-    name: "Household & personal care",
-    hindi: { name: "घरेलू सामान और व्यक्तिगत देखभाल", detail: "सफ़ाई का सामान, बर्तन और देखभाल के उत्पाद।", action: "घरेलू सामान देखें" },
-    detail: "Cleaning products, cookware and personal care essentials.",
-    icon: Droplets,
-    color: "bg-[#e8f1e8] text-[#27623b]",
-    href: "/bodhimart/products?category=household-personal-care",
-    action: "Shop household essentials",
-  },
-  {
-    name: "Seeds & crop care",
-    hindi: { name: "बीज और फसल देखभाल", detail: "मौसम के अनुसार खेती के बीज और ज़रूरी सामान।", action: "बीज देखें" },
-    detail: "Seeds and essentials for the growing season.",
-    icon: Leaf,
-    color: "bg-[#e8f1e8] text-[#27623b]",
-    href: "/bodhimart/products?category=seeds",
-    action: "Shop seeds",
-  },
-  {
-    name: "Feed & nutrition",
-    hindi: { name: "चारा और पोषण", detail: "मुर्गियों और पशुओं के लिए रोज़ाना का आहार।", action: "चारा देखें" },
-    detail: "Poultry and livestock feed for daily operations.",
-    icon: Wheat,
-    color: "bg-[#f8efd9] text-[#8b651d]",
-    href: "/bodhimart/products?category=feed",
-    action: "Shop feed",
-  },
-  {
-    name: "Livestock & poultry",
-    hindi: { name: "पशुपालन और मुर्गीपालन", detail: "पशुओं और मुर्गियों की देखभाल का सामान।", action: "पशुपालन का सामान देखें" },
-    detail: "Products and supplies for healthier farm routines.",
-    icon: PackageSearch,
-    color: "bg-[#f7e9df] text-[#9a5831]",
-    href: "/bodhimart/products?category=poultry",
-    action: "Shop livestock supplies",
-  },
-];
 
-export const revalidate = 300;
-
+const catalogue = '/bodhimart/products';
+const categoryHref = (slug: string) => catalogue + '?category=' + slug;
 const departments = [
-  {
-    "slug": "seeds",
-    "en": "Agriculture",
-    "hi": "कृषि"
-  },
-  {
-    "slug": "poultry",
-    "en": "Poultry",
-    "hi": "मुर्गीपालन"
-  },
-  {
-    "slug": "dairy",
-    "en": "Dairy",
-    "hi": "डेयरी"
-  },
-  {
-    "slug": "fisheries",
-    "en": "Fisheries",
-    "hi": "मत्स्य पालन"
-  },
-  {
-    "slug": "livestock",
-    "en": "Livestock",
-    "hi": "पशुपालन"
-  },
-  {
-    "slug": "equipment",
-    "en": "Farm Equipment",
-    "hi": "कृषि उपकरण"
-  },
-  {
-    "slug": "food-products",
-    "en": "Food Products",
-    "hi": "खाद्य उत्पाद"
-  },
-  {
-    "slug": "shg-marketplace",
-    "en": "SHG Marketplace",
-    "hi": "स्वयं सहायता समूह बाज़ार"
-  },
-  {
-    "slug": "rural-services",
-    "en": "Rural Services",
-    "hi": "ग्रामीण सेवाएँ"
-  }
+  { id: 'food', en: 'Food / Restaurants', hi: 'भोजन / रेस्तराँ', detail: '', detailHi: '', tile: 7 },
+  { id: 'grocery', en: 'Quick Grocery', hi: 'त्वरित किराना', detail: 'Daily essentials', detailHi: 'रोज़मर्रा का सामान', tile: 1 },
+  { id: 'farm', en: 'Farm Inputs', hi: 'कृषि सामग्री', detail: 'Seeds, Crop Care & Livestock', detailHi: 'बीज, फसल देखभाल और पशुपालन', tile: 3 },
+] as const;
+
+const homeCategories = [
+  { en: 'Restaurants', hi: 'रेस्तराँ', slug: 'hotels-restaurants', tile: 0 },
+  { en: 'Groceries', hi: 'किराना', slug: 'groceries', tile: 1 },
+  { en: 'Fresh Produce', hi: 'ताज़े उत्पाद', slug: 'fresh-produce', tile: 2 },
+  { en: 'Seeds & Crop Care', hi: 'बीज और फसल देखभाल', slug: 'seeds', tile: 3 },
+  { en: 'Livestock & Poultry', hi: 'पशुपालन और मुर्गीपालन', slug: 'poultry', tile: 4 },
+  { en: 'Dairy & Daily Needs', hi: 'डेयरी और दैनिक ज़रूरतें', slug: 'grocery-dairy', tile: 5 },
+  { en: 'Home & Care', hi: 'घरेलू सामान', slug: 'household-personal-care', tile: 6 },
 ];
 
-export default function BodhiMartPage() {
+const foodCategories = [
+  { en: 'Meals', hi: 'भोजन', slug: 'hotels-restaurants', tile: 7, detail: 'Biryani, thali, rice & more', detailHi: 'बिरयानी, थाली, चावल और अन्य' },
+  { en: 'Snacks', hi: 'नाश्ता', slug: 'restaurant-snacks', tile: 8, detail: 'Samosa, chaat & more', detailHi: 'समोसा, चाट और अन्य' },
+  { en: 'Beverages', hi: 'पेय', slug: 'restaurant-beverages', tile: 9, detail: 'Juices, tea & coffee', detailHi: 'जूस, चाय और कॉफ़ी' },
+  { en: 'Sweets', hi: 'मिठाइयाँ', slug: 'restaurant-desserts', tile: 10, detail: 'Mithai, cakes & desserts', detailHi: 'मिठाई, केक और डेज़र्ट' },
+  { en: 'Restaurant Offers', hi: 'रेस्तराँ ऑफ़र', slug: 'hotels-restaurants', href: '/bodhimart/products?category=hotels-restaurants&sort=SAVINGS', tile: 11, detail: 'Deals & combos', detailHi: 'ऑफ़र और कॉम्बो' },
+];
+
+const farmCategories = [
+  { en: 'Seeds', hi: 'बीज', slug: 'seeds', tile: 0, detail: 'Hybrid, OP & vegetables', detailHi: 'हाइब्रिड, ओपी और सब्ज़ियाँ' },
+  { en: 'Fertilizers', hi: 'उर्वरक', slug: 'fertilisers', tile: 1, detail: 'NPK, DAP, urea & organic', detailHi: 'एनपीके, डीएपी, यूरिया और जैविक' },
+  { en: 'Pesticides', hi: 'कीटनाशक', slug: 'crop-protection', tile: 2, detail: 'Crop protection', detailHi: 'फसल सुरक्षा' },
+  { en: 'Farming Tools', hi: 'खेती के औज़ार', slug: 'farm-tools', tile: 3, detail: 'Sprayers and hand tools', detailHi: 'स्प्रेयर और हाथ के औज़ार' },
+  { en: 'Poultry Feed', hi: 'मुर्गियों का चारा', slug: 'poultry-feed', tile: 4, detail: 'Starter, grower & layer', detailHi: 'स्टार्टर, ग्रोवर और लेयर' },
+  { en: 'Agricultural Supplies', hi: 'कृषि आपूर्तियाँ', slug: 'irrigation-equipment', tile: 5, detail: 'Irrigation and equipment', detailHi: 'सिंचाई और उपकरण' },
+];
+
+const screen = {
+  home: { en: 'Quick Delivery', hi: 'त्वरित डिलीवरी', accent: 'From Nearby Sellers', accentHi: 'नज़दीकी विक्रेताओं से', sub: 'Check availability for your address', subHi: 'अपने पते के लिए उपलब्धता जाँचें', action: 'Order Now', actionHi: 'अभी ऑर्डर करें', search: 'Search for food, grocery, seeds, medicines…', searchHi: 'भोजन, किराना, बीज और दवाएँ खोजें…', categories: homeCategories, catalog: [], primary: '', banner: 'home' },
+  food: { en: 'Delicious Food', hi: 'स्वादिष्ट भोजन', accent: 'Near You', accentHi: 'आपके नज़दीक', sub: 'From Local Restaurants', subHi: 'स्थानीय रेस्तराँ से', action: 'Order Now', actionHi: 'अभी ऑर्डर करें', search: 'Search for restaurants, dishes, cuisines…', searchHi: 'रेस्तराँ, व्यंजन और भोजन खोजें…', categories: foodCategories, catalog: ['hotels-restaurants'], primary: 'hotels-restaurants', banner: 'food' },
+  grocery: { en: 'Quick Grocery', hi: 'त्वरित किराना', accent: 'Everyday Essentials', accentHi: 'रोज़मर्रा का सामान', sub: 'Browse groceries and fresh produce', subHi: 'किराना और ताज़े उत्पाद देखें', action: 'Shop Now', actionHi: 'अभी खरीदें', search: 'Search for groceries and daily essentials…', searchHi: 'किराना और रोज़मर्रा का सामान खोजें…', categories: homeCategories.slice(1).filter(({ tile }) => [1, 2, 5, 6].includes(tile)), catalog: ['groceries', 'fresh-produce', 'household-personal-care'], primary: 'groceries', banner: 'home' },
+  farm: { en: 'Farm Inputs', hi: 'कृषि सामग्री', accent: 'for Higher Yield', accentHi: 'बेहतर उपज के लिए', sub: 'Seeds, fertilizer, crop care & equipment', subHi: 'बीज, उर्वरक, फसल सुरक्षा और उपकरण', action: 'Shop Now', actionHi: 'अभी खरीदें', search: 'Search farm inputs, seeds, fertilizers, tools…', searchHi: 'कृषि सामग्री, बीज, उर्वरक और औज़ार खोजें…', categories: farmCategories, catalog: ['agriculture', 'farm-inputs', 'seeds', 'fertilisers', 'crop-protection', 'equipment', 'feed'], primary: 'farm-inputs', banner: 'farm' },
+};
+
+function TileArt({ tile, farm = false }: { tile: number; farm?: boolean }) {
   return (
-    <main className="bg-[#f5f4eb] text-[#173b2b]">
-      <section className={`${printStyles.hero} bg-[#173e2e] text-white`}>
-        <div className="mx-auto max-w-6xl px-4 pb-5 pt-6 sm:px-8">
-          <div className="flex items-center justify-between gap-3">
-            <h1 className="flex items-center gap-2 text-3xl font-bold"><Image src="/branding/bodhi-mart-mark.jpg" width={36} height={36} alt="" className="size-9 shrink-0 rounded-md bg-white object-contain" /> BodhiMart</h1>
-            <Link href="/bodhimart/delivery-coverage" className="rounded-xl border border-white/35 px-3 py-2 text-sm">
-              <Copy en="Check delivery" hi="डिलीवरी जाँचें" />
+    <span aria-hidden="true" className={styles.tileArt} style={{
+      backgroundImage: 'url(/branding/buyer/' + (farm ? 'farm' : 'store') + '-tiles.jpg)',
+      backgroundPosition: (tile % 4) * (100 / 3) + '% ' + Math.floor(tile / 4) * (100 / 3) + '%',
+    }} />
+  );
+}
+
+const services = [
+  { en: 'Quick Delivery', hi: 'त्वरित डिलीवरी', Icon: Zap },
+  { en: 'Scheduled Delivery', hi: 'तय समय पर डिलीवरी', Icon: CalendarDays },
+  { en: 'Local Sellers', hi: 'स्थानीय विक्रेता', Icon: Store },
+  { en: 'Secure Payment', hi: 'सुरक्षित भुगतान', Icon: ShieldCheck },
+];
+
+export default async function BodhiMartPage({ searchParams }: {
+  searchParams: Promise<{ department?: string | string[] }>;
+}) {
+  const { department } = await searchParams;
+  const active = department === 'food' || department === 'farm' || department === 'grocery' ? department : 'home';
+  const current = screen[active];
+  const browse = current.primary ? categoryHref(current.primary) : catalogue + '?availability=in_stock';
+
+  const categoryNavigation = (
+    <nav aria-label="Shop by category" className={styles.categories} data-screen={active}>
+    {current.categories.map((category) => (
+      <Link key={category.en} href={'href' in category && typeof category.href === 'string' ? category.href : categoryHref(category.slug)} className={styles.category}>
+        <TileArt tile={category.tile} farm={active === 'farm'} />
+        <span>
+          <strong><Copy en={category.en} hi={category.hi} /></strong>
+          {'detail' in category && typeof category.detail === 'string' && typeof category.detailHi === 'string'
+            && <small><Copy en={category.detail} hi={category.detailHi} /></small>}
+        </span>
+      </Link>
+    ))}
+  </nav>
+  );
+
+  return (
+    <main className={styles.market}>
+      <div className={styles.content}>
+        <h1 className="sr-only">BodhiMart</h1>
+        <nav aria-label="Marketplace departments" className={styles.departments}>
+          {departments.map(({ id, en, hi, detail, detailHi, tile }) => (
+            <Link key={id} href={'/bodhimart?department=' + id}
+              aria-current={active === id ? 'page' : undefined} className={styles.department}>
+              <TileArt tile={tile} />
+              <span><strong><Copy en={en} hi={hi} /></strong>
+                {detail && <small><Copy en={detail} hi={detailHi} /></small>}
+              </span>
             </Link>
+          ))}
+        </nav>
+
+        <BuyerSearch title={current.search} hindiTitle={current.searchHi} category={current.primary} />
+
+        {(active === 'home' || active === 'grocery') && categoryNavigation}
+
+        <section className={styles.hero}>
+          <Image src={'/branding/buyer/' + current.banner + '-banner.jpg'} alt="" fill sizes="(max-width: 1140px) 100vw, 1120px" priority className={styles.heroImage} />
+          <div className={styles.heroCopy}>
+            <h2><Copy en={current.en} hi={current.hi} /><br />
+              <em><Copy en={current.accent} hi={current.accentHi} /></em>
+            </h2>
+            <p><MapPin size={17} aria-hidden="true" /><Copy en={current.sub} hi={current.subHi} /></p>
+            <Link href={browse}><Copy en={current.action} hi={current.actionHi} /><ArrowRight size={18} aria-hidden="true" /></Link>
           </div>
-          <form action="/bodhimart/products" className="mt-4 flex items-center gap-2 rounded-2xl bg-white p-2 text-[#173b2b]">
-            <label htmlFor="mart-search" className="sr-only"><Copy en="Search products" hi="उत्पाद खोजें" /></label>
-            <Search size={20} className="ml-2 shrink-0" aria-hidden="true" />
-            <input id="mart-search" name="search" type="search" maxLength={100}
-              className="min-w-0 flex-1 bg-white px-1 py-2" placeholder="Search rice, seeds, notebooks…" />
-            <button className="min-h-11 rounded-xl bg-[#f5c65a] px-3 font-semibold"><Copy en="Search" hi="खोजें" /></button>
-          </form>
-          <nav aria-label="Shop by category" className="mt-4 flex gap-2 overflow-x-auto pb-3 md:[display:grid] md:grid-cols-3 lg:grid-cols-5">
-            {departments.map(({ slug, en, hi }) => (
-              <Link key={slug} href={'/bodhimart/products?category=' + slug} className="flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-white/35 px-3 py-2 text-center text-sm font-semibold hover:bg-white/10">
-                <Copy en={en} hi={hi} />
-              </Link>
-            ))}
-          </nav>
-          <nav aria-label="Other shopping categories" className="flex flex-wrap gap-x-4 gap-y-2 pb-3 text-sm underline underline-offset-4">
-            {categories.filter(({ href }) => !href.endsWith('=seeds') && !href.endsWith('=poultry')).map(({ name, hindi, href }) => (
-              <Link key={href} href={href}><Copy en={name} hi={hindi.name} /></Link>
-            ))}
-          </nav>
-          <p className="text-xs text-white/80"><Copy en="Stock varies by category." hi="उपलब्धता श्रेणी के अनुसार बदलती है।" /></p>
-        </div>
-      </section>
-
-      <div className="mx-auto max-w-6xl space-y-8 px-4 py-5 sm:px-8">
-        <section className="rounded-3xl bg-[#173b2b] px-6 py-10 text-[#fff8e9] sm:px-10">
-          <h2 className="max-w-xl text-3xl font-bold sm:text-4xl"><Copy en="Shop for home, school and farm" hi="घर, स्कूल और खेत के लिए खरीदारी" /></h2>
-          <p className="mt-3 max-w-xl"><Copy en="Browse products currently in stock, or contact us about bulk quantities." hi="स्टॉक में उपलब्ध उत्पाद देखें या थोक मात्रा के लिए हमसे संपर्क करें।" /></p>
-          <Link href="/bodhimart/products?availability=in_stock" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#fff8e9] px-4 text-sm font-bold text-[#173b2b] focus-visible:outline focus-visible:outline-offset-4">
-            <Copy en="Shop in-stock products" hi="स्टॉक में उपलब्ध उत्पाद देखें" /><ArrowRight size={16} aria-hidden="true" />
-          </Link>
         </section>
 
-        <ShopProducts />
+        {(active === 'food' || active === 'farm') && categoryNavigation}
 
-        <section aria-labelledby="business-title" className="rounded-2xl border border-[#e2e8dd] bg-white p-5">
-          <h2 id="business-title" className="text-xl font-bold">BodhiMart Business</h2>
-          <p className="mt-2"><Copy en="Bulk sourcing enquiries for businesses and institutions in India and overseas." hi="भारत और विदेशों में व्यवसायों और संस्थानों के लिए थोक खरीद की पूछताछ।" /></p>
-          <Link href="/bodhimart/business-enquiry" className="mt-3 inline-block font-semibold underline underline-offset-4">
-            <Copy en="Request a Bulk Quote" hi="थोक मूल्य पूछें" />
-          </Link>
-        </section>
+        {active === 'home' && <ul className={styles.services}>
+          {services.map(({ en, hi, Icon }) => (
+            <li key={en}><Icon size={21} aria-hidden="true" /><strong><Copy en={en} hi={hi} /></strong></li>
+          ))}
+        </ul>}
 
-        <nav aria-label="BodhiMart services" className="flex flex-wrap gap-x-5 gap-y-3 pb-2 text-sm font-semibold underline underline-offset-4">
-          <Link href="/bodhimart/account"><Copy en="My account" hi="मेरा खाता" /></Link>
-          <Link href="/bodhimart/cart"><Copy en="Shopping cart" hi="खरीदारी की टोकरी" /></Link>
+        <ShopProducts key={active} department={active} categorySlugs={current.catalog} browseHref={browse} />
+
+        <nav aria-label="BodhiMart services" className={styles.servicesLinks}>
+          <Link href="/bodhimart/business-enquiry"><Copy en="Bulk sourcing enquiries" hi="थोक खरीद पूछताछ" /></Link>
           <Link href="/bodhimart/seller/register"><Copy en="Sell on BodhiMart" hi="BodhiMart पर बेचें" /></Link>
-      <Link href="/bodhimart/delivery/register"><Copy en="Register as a delivery partner" hi="डिलीवरी पार्टनर पंजीकरण" /></Link>
+          <Link href="/bodhimart/delivery/register"><Copy en="Register as a delivery partner" hi="डिलीवरी पार्टनर पंजीकरण" /></Link>
         </nav>
       </div>
     </main>

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase/client";
+import { belongsToCategory } from "../category-tree";
 
 
 type Product = {
@@ -111,16 +112,6 @@ const categoryHindi: Record<string, string> = {
   "school-bags": "स्कूल बैग",
   "school-uniforms": "स्कूल यूनिफ़ॉर्म"
 };
-
-function belongsToCategory(id: string | null, root: string, byId: Map<string, Category>) {
-  const visited = new Set<string>();
-  while (id && !visited.has(id)) {
-    if (id === root) return true;
-    visited.add(id);
-    id = byId.get(id)?.parent_id ?? null;
-  }
-  return false;
-}
 
 function getProductPlaceholder(product: Product, categoryName = "") {
   const name = product.name.toLowerCase();
