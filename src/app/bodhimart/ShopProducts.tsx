@@ -90,7 +90,7 @@ export default function ShopProducts({ department, categorySlugs, browseHref }: 
       {products === null ? <p role="status"><Copy en="Loading products…" hi="उत्पाद लोड हो रहे हैं…" /></p>
         : failed ? <p role="status"><Copy en="Products could not load. Try the full catalogue." hi="उत्पाद लोड नहीं हुए। पूरा कैटलॉग खोलें।" /></p>
         : products.length === 0 ? <p><Copy en="No in-stock products to feature right now." hi="अभी दिखाने के लिए स्टॉक में कोई उत्पाद नहीं है।" /></p>
-        : <ul className="m-0 list-none grid grid-cols-2 gap-2 p-0 min-[380px]:grid-cols-4 sm:gap-3">
+        : <ul className="m-0 list-none [display:grid] grid-cols-2 gap-2 p-0 min-[380px]:grid-cols-4 sm:gap-3">
           {featured.slice(0, 8).map((item) => (
             <li key={item.product_id} className="min-w-0">
               <Link href={'/bodhimart/products/' + encodeURIComponent(item.product_id) + '?from=' + encodeURIComponent(department === 'home' ? '/bodhimart' : '/bodhimart?department=' + department)}
