@@ -24,7 +24,8 @@ type Slot = { id: string; starts_at: string; ends_at: string; fee: number; quick
 type DeliveryMethod = "STANDARD" | "QUICK" | "PICKUP";
 type Order = { order_id: string; order_number: string; total_amount: number; delivery_method: DeliveryMethod };
 type QuickQuote = { addressId: string; slots: Slot[] };
-type LocationIssue = 'denied' | 'unavailable' | 'inaccurate' | 'check';
+type PositionIssue = 'denied' | 'device' | 'unavailable' | 'timeout';
+type LocationIssue = PositionIssue | 'inaccurate' | 'check';
 const addressFields = "id, address_name, recipient_name, mobile, address_line1, address_line2, landmark, pincode, is_default";
 const compactControl = { margin: '4px 0 0', padding: '8px 10px' };
 const deliveryMethods = [
@@ -33,16 +34,38 @@ const deliveryMethods = [
   { id: "PICKUP", en: "Pickup", hi: "पिकअप", Icon: Store },
 ] as const;
 
-function currentPosition(): Promise<GeolocationPosition> {
+function requestPosition(options: PositionOptions): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) { reject('unavailable'); return; }
-    navigator.geolocation.getCurrentPosition(
-      resolve,
-      (error) => reject(error.code === 1 ? 'denied' : 'unavailable'),
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
-    );
+    navigator.geolocation.getCurrentPosition(resolve, reject, options);
   });
 }
+
+async function locationFailure(error: GeolocationPositionError): Promise<PositionIssue> {
+  if (error.code !== 1) return error.code === 3 ? 'timeout' : 'unavailable';
+  if (/system location|operating system/i.test(error.message)) return 'device';
+  try {
+    const permission = await navigator.permissions?.query({ name: 'geolocation' });
+    return permission?.state === 'granted' ? 'device' : 'denied';
+  } catch {
+    return 'denied';
+  }
+}
+
+async function currentPosition(precise: boolean, allowFallback = false): Promise<GeolocationPosition> {
+  if (!navigator.geolocation) throw 'unavailable';
+  try {
+    return await requestPosition({ enableHighAccuracy: precise, maximumAge: 0, timeout: 12000 });
+  } catch (cause) {
+    const error = cause as GeolocationPositionError;
+    if (!allowFallback || error.code === 1) throw await locationFailure(error);
+    try {
+      return await requestPosition({ enableHighAccuracy: false, maximumAge: 30000, timeout: 6000 });
+    } catch (fallbackCause) {
+      throw await locationFailure(fallbackCause as GeolocationPositionError);
+    }
+  }
+}
+
 function validPin(pin?: string | null) { return /^[1-9]\d{5}$/.test(pin?.trim() ?? ''); }
 type AddressForm = {
   address_name: string; recipient_name: string; mobile: string; address_line1: string;
@@ -203,11 +226,11 @@ export default function BodhiMartCheckoutPage() {
     setQuickQuote(null);
     if (quick) setSlotId('');
     try {
-      const fix = await currentPosition();
+      const fix = await currentPosition(quick, true);
       setPosition(fix);
       if (quick && selectedAddress) await loadQuickQuote(selectedAddress, fix);
     } catch (issue) {
-      setLocationIssue(issue === 'denied' ? 'denied' : 'unavailable');
+      setLocationIssue(issue as PositionIssue);
     } finally {
       setLocationBusy(false);
     }
@@ -316,9 +339,10 @@ export default function BodhiMartCheckoutPage() {
         if (!chosenSlot) return;
         let fresh;
         try {
-          fresh = await currentPosition();
-        } catch {
-          throw new Error(language === 'hi' ? 'त्वरित डिलीवरी के लिए वर्तमान स्थान की अनुमति दें।' : 'Allow current location access to place a quick delivery order.');
+          fresh = await currentPosition(true);
+        } catch (issue) {
+          setLocationIssue(issue as PositionIssue);
+          throw new Error(language === 'hi' ? 'त्वरित डिलीवरी के लिए अपने वर्तमान स्थान की फिर से जाँच करें।' : 'Check your current location again to place a quick delivery order.');
         }
         const { latitude, longitude, accuracy } = fresh.coords;
         if (accuracy > 150) {
@@ -465,8 +489,10 @@ export default function BodhiMartCheckoutPage() {
                 </div>
                 {locationIssue ? (
                   <p role="status" className="mt-2 text-xs text-amber-900">
-                    {locationIssue === 'denied' && <Copy en="Location access is blocked. Allow it in your browser or use standard delivery or pickup." hi="स्थान की अनुमति बंद है। ब्राउज़र में अनुमति दें या सामान्य डिलीवरी या पिकअप चुनें।" />}
-                    {locationIssue === 'unavailable' && <Copy en="Location is unavailable. Turn on your device’s location and try again." hi="स्थान उपलब्ध नहीं है। डिवाइस का स्थान चालू करके फिर कोशिश करें।" />}
+                    {locationIssue === 'denied' && <Copy en="Allow Location for BodhiMart in your browser’s site settings, then try again." hi="ब्राउज़र की साइट सेटिंग में बोधीमार्ट के लिए स्थान की अनुमति दें, फिर कोशिश करें।" />}
+                    {locationIssue === 'device' && <Copy en="Your browser allows BodhiMart, but the device blocked the location request. Check your device’s location settings, or enter your address below for Standard Delivery." hi="ब्राउज़र ने बोधीमार्ट को अनुमति दी है, लेकिन डिवाइस ने स्थान रोक दिया। डिवाइस की स्थान सेटिंग जाँचें या सामान्य डिलीवरी के लिए नीचे अपना पता दर्ज करें।" />}
+                    {locationIssue === 'unavailable' && <Copy en="The device could not find your location. Turn on Location services and try again." hi="डिवाइस को आपका स्थान नहीं मिला। स्थान सेवाएँ चालू करके फिर कोशिश करें।" />}
+                    {locationIssue === 'timeout' && <Copy en="Finding your location took too long. Try again where your device has a stronger signal." hi="स्थान खोजने में अधिक समय लगा। बेहतर सिग्नल वाले स्थान पर फिर कोशिश करें।" />}
                     {locationIssue === 'inaccurate' && <Copy en="Location is too approximate for Quick Delivery. Try again with precise location enabled." hi="त्वरित डिलीवरी के लिए सटीक स्थान की अनुमति देकर फिर कोशिश करें।" />}
                     {locationIssue === 'check' && <Copy en="Could not check Quick Delivery. Try again or choose standard delivery." hi="त्वरित डिलीवरी जाँच नहीं सकी। फिर कोशिश करें या सामान्य डिलीवरी चुनें।" />}
                   </p>
