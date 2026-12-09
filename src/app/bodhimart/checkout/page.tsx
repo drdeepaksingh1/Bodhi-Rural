@@ -56,7 +56,7 @@ const supabase = createClient();
 
 export default function BodhiMartCheckoutPage() {
   const router = useRouter();
-  const { language } = useBodhiMartLanguage();
+  const language = useBodhiMartLanguage();
   const [items, setItems] = useState<Line[]>([]);
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [addressId, setAddressId] = useState("NEW");
