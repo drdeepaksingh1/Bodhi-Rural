@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Bell, Grid2X2, House, MapPin, Menu, Package, ShoppingCart, UserRound } from 'lucide-react';
@@ -31,12 +32,14 @@ function BuyerHeader() {
               <Link href="/" className="rounded-md px-2 py-2 hover:bg-green-50"><Copy en="Bodhi Rural" hi="बोधी रूरल" /></Link>
             </nav>
           </details>
-          <Link href="/bodhimart" className="mr-auto min-w-0 text-white no-underline">
-            <span className="block whitespace-nowrap text-[clamp(1.05rem,4.7vw,2.35rem)] font-black italic leading-none tracking-tight">
-              <span className="mr-0.5 text-[1.25em] text-[#ffdc14]" aria-hidden="true">B</span>BodhiMart
-            </span>
-            <span className="block text-[clamp(.5rem,1.7vw,.95rem)] leading-snug">
-              <Copy en="Rural Commerce Platform for India" hi="भारत का ग्रामीण वाणिज्य मंच" />
+          <Link href="/bodhimart" className="mr-auto flex min-w-0 items-center gap-1.5 text-white no-underline sm:gap-2">
+            <Image src="/branding/bodhi-mart-mark.jpg" alt="" width={44} height={44}
+              sizes="(max-width: 639px) 32px, 44px" className="size-8 shrink-0 rounded-md bg-white object-contain sm:size-11" />
+            <span className="min-w-0">
+              <span className="block whitespace-nowrap text-[clamp(1.05rem,4.7vw,2.35rem)] font-black italic leading-none tracking-tight">BodhiMart</span>
+              <span className="block text-[clamp(.5rem,1.7vw,.95rem)] leading-snug">
+                <Copy en="Rural Commerce Platform for India" hi="भारत का ग्रामीण वाणिज्य मंच" />
+              </span>
             </span>
           </Link>
           <Link href="/bodhimart/orders" className="flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-white/10">
