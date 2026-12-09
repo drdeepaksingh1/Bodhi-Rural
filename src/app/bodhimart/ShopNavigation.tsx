@@ -3,7 +3,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell, Grid2X2, House, MapPin, Menu, Package, ShoppingCart, UserRound } from 'lucide-react';
+import { useRef } from 'react';
+import { Bell, Building2, CircleHelp, Grid2X2, House, List, LogIn, MapPin, Package, ShoppingCart, Sprout, UserRound } from 'lucide-react';
 import { BuyerLanguageSwitch, Copy } from './language';
 import { usesBuyerLayout } from './buyer-layout-routes';
 
@@ -15,21 +16,37 @@ const items = [
   { href: '/bodhimart/account', en: 'Account', hi: 'खाता', Icon: UserRound },
 ];
 
+const menuItems = [
+  { href: '/bodhimart', en: 'Home', hi: 'होम', Icon: House },
+  { href: '/bodhimart/login', en: 'Buyer / Seller Login', hi: 'खरीदार / विक्रेता लॉग इन', Icon: LogIn },
+  { href: '/bodhimart/business-enquiry', en: 'BodhiMart Business', hi: 'BodhiMart बिज़नेस', Icon: Building2 },
+  { href: '/bodhimart/help', en: 'Help', hi: 'सहायता', Icon: CircleHelp },
+  { href: '/', en: 'Bodhi Rural', hi: 'बोधी रूरल', Icon: Sprout },
+];
+
 function BuyerHeader() {
+  const menu = useRef<HTMLDetailsElement>(null);
+
   return (
     <header className="bg-[linear-gradient(115deg,#043919,#0a652c)] text-white">
       <div className="mx-auto max-w-[1140px] px-3 pb-2 pt-2 sm:px-6 sm:pt-3">
         <div className="flex min-w-0 flex-wrap items-center gap-1 sm:gap-4">
-          <details className="relative shrink-0">
-            <summary className="flex size-9 cursor-pointer list-none items-center justify-center rounded-lg hover:bg-white/10 [&::-webkit-details-marker]:hidden">
-              <Menu size={22} aria-hidden="true" /><span className="sr-only"><Copy en="Open menu" hi="मेनू खोलें" /></span>
+          <details ref={menu} className="relative shrink-0">
+            <summary className="flex size-9 cursor-pointer list-none items-center justify-center rounded-lg hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
+              <List size={22} aria-hidden="true" /><span className="sr-only"><Copy en="BodhiMart menu" hi="बोधीमार्ट मेनू" /></span>
             </summary>
-            <nav aria-label="BodhiMart menu" className="absolute left-0 top-full z-40 grid w-52 gap-1 rounded-xl bg-white p-2 text-sm font-semibold text-[#064619] shadow-xl">
-              <Link href="/bodhimart" className="rounded-md px-2 py-2 hover:bg-green-50"><Copy en="Home" hi="होम" /></Link>
-              <Link href="/bodhimart/login" className="rounded-md px-2 py-2 hover:bg-green-50"><Copy en="Buyer / Seller Login" hi="खरीदार / विक्रेता लॉग इन" /></Link>
-              <Link href="/bodhimart/business-enquiry" className="rounded-md px-2 py-2 hover:bg-green-50"><Copy en="BodhiMart Business" hi="BodhiMart बिज़नेस" /></Link>
-              <Link href="/bodhimart/help" className="rounded-md px-2 py-2 hover:bg-green-50"><Copy en="Help" hi="सहायता" /></Link>
-              <Link href="/" className="rounded-md px-2 py-2 hover:bg-green-50"><Copy en="Bodhi Rural" hi="बोधी रूरल" /></Link>
+            <nav aria-label="BodhiMart menu" className="absolute left-0 top-full z-40 mt-1.5 w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-green-100 bg-white p-1.5 text-sm font-semibold text-[#064619] shadow-xl">
+              <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+                {menuItems.map(({ href, en, hi, Icon }) => (
+                  <li key={href}>
+                    <Link href={href} onClick={() => { if (menu.current) menu.current.open = false; }}
+                      className="flex min-h-11 items-center gap-2.5 rounded-md px-2.5 py-1.5 leading-snug hover:bg-green-50 focus-visible:bg-green-50">
+                      <Icon size={18} className="shrink-0" aria-hidden="true" />
+                      <span><Copy en={en} hi={hi} /></span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </nav>
           </details>
           <Link href="/bodhimart" className="mr-auto flex min-w-0 items-center gap-1.5 text-white no-underline sm:gap-2">
