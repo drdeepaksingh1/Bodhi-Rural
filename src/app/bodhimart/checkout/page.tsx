@@ -195,7 +195,7 @@ export default function BodhiMartCheckoutPage() {
     }
   }
 
-  async function useCurrentLocation() {
+  async function detectCurrentLocation() {
     if (busy) return;
     setLocationBusy(true);
     setLocationIssue(null);
@@ -396,15 +396,15 @@ export default function BodhiMartCheckoutPage() {
         {error && <div role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</div>}
         {invalidItems && <div role="alert" className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Some items no longer meet the seller’s quantity, stock, or price requirements. Review your cart before ordering.</div>}
 
-        <form onSubmit={(event) => void placeOrder(event)} className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(16rem,1fr)]">
+        <form onSubmit={(event) => void placeOrder(event)} className="mt-5 gap-4 [display:grid] lg:grid-cols-[minmax(0,1.6fr)_minmax(16rem,1fr)]">
           <section className="min-w-0 space-y-4">
             <fieldset disabled={busy} className="m-0 min-w-0 rounded-2xl bg-white p-4 shadow-sm sm:p-5">
               <legend className="sr-only"><Copy en="Delivery method" hi="डिलीवरी का तरीका" /></legend>
               <h2 className="font-bold"><Copy en="Delivery method" hi="डिलीवरी का तरीका" /></h2>
-              <div className="mt-3 grid grid-cols-3 gap-2">
+              <div className="mt-3 flex gap-2">
                 {deliveryMethods.map(({ id, en, hi, Icon }) => (
                   <label key={id}
-                    className={`flex min-h-12 cursor-pointer flex-wrap content-center items-center gap-x-2 gap-y-1 rounded-lg border px-2 py-2 text-xs font-semibold sm:px-3 sm:text-sm ${deliveryMethod === id ? 'border-green-700 bg-green-50 text-green-900' : 'border-gray-200'}`}>
+                    className={`flex min-h-12 min-w-0 flex-1 cursor-pointer flex-wrap content-center items-center gap-x-2 gap-y-1 rounded-lg border px-2 py-2 text-xs font-semibold sm:px-3 sm:text-sm ${deliveryMethod === id ? 'border-green-700 bg-green-50 text-green-900' : 'border-gray-200'}`}>
                     <input type="radio" name="delivery" value={id} checked={deliveryMethod === id}
                       onChange={() => {
                         setDeliveryMethod(id);
@@ -437,7 +437,7 @@ export default function BodhiMartCheckoutPage() {
                     <Copy en="Manage saved addresses" hi="सहेजे गए पते बदलें" />
                   </Link>
                 </div>
-                <div className="mt-3 grid items-end gap-x-3 gap-y-2 sm:grid-cols-[1fr_auto]">
+                <div className="mt-3 items-end gap-x-3 gap-y-2 [display:grid] sm:grid-cols-[1fr_auto]">
                   <label className="min-w-0 text-sm font-medium">
                     <Copy en="Choose delivery address" hi="डिलीवरी का पता चुनें" />
                     <select value={addressId}
@@ -455,7 +455,7 @@ export default function BodhiMartCheckoutPage() {
                       <option value="NEW">{language === 'hi' ? 'नया पता जोड़ें' : 'Add a new address'}</option>
                     </select>
                   </label>
-                  <button type="button" onClick={() => void useCurrentLocation()}
+                  <button type="button" onClick={() => void detectCurrentLocation()}
                     className="inline-flex min-h-10 w-fit items-center gap-1.5 rounded-lg border border-green-700 px-2.5 text-sm font-semibold text-green-800 hover:bg-green-50 disabled:opacity-60">
                     <LocateFixed size={16} aria-hidden="true" />
                     {locationBusy
@@ -482,10 +482,10 @@ export default function BodhiMartCheckoutPage() {
                 )}
                 {addressId === 'NEW' ? (
                   <>
-                    <div className="mt-3 grid gap-x-4 gap-y-2 sm:grid-cols-2">
+                    <div className="mt-3 grid-cols-2 gap-x-3 gap-y-2 [display:grid]">
                       <label className="text-sm font-medium"><Copy en="Recipient name" hi="प्राप्तकर्ता का नाम" /><input required autoComplete="name" value={addressForm.recipient_name} onChange={(e) => setAddress("recipient_name", e.target.value)} style={compactControl} /></label>
                       <label className="text-sm font-medium"><Copy en="Mobile number" hi="मोबाइल नंबर" /><input required type="tel" autoComplete="tel" value={addressForm.mobile} onChange={(e) => setAddress("mobile", e.target.value)} style={compactControl} /></label>
-                      <label className="text-sm font-medium sm:col-span-2"><Copy en="Address line 1" hi="पते की पहली पंक्ति" /><input required autoComplete="address-line1" value={addressForm.address_line1} onChange={(e) => setAddress("address_line1", e.target.value)} style={compactControl} /></label>
+                      <label className="col-span-2 text-sm font-medium"><Copy en="Address line 1" hi="पते की पहली पंक्ति" /><input required autoComplete="address-line1" value={addressForm.address_line1} onChange={(e) => setAddress("address_line1", e.target.value)} style={compactControl} /></label>
                       <label className="text-sm font-medium"><Copy en="Address line 2 (optional)" hi="पते की दूसरी पंक्ति (वैकल्पिक)" /><input autoComplete="address-line2" value={addressForm.address_line2} onChange={(e) => setAddress("address_line2", e.target.value)} style={compactControl} /></label>
                       <label className="text-sm font-medium"><Copy en="Landmark (optional)" hi="नज़दीकी पहचान (वैकल्पिक)" /><input value={addressForm.landmark} onChange={(e) => setAddress("landmark", e.target.value)} style={compactControl} /></label>
                       <label className="text-sm font-medium"><Copy en="PIN code" hi="पिन कोड" /><input inputMode="numeric" autoComplete="postal-code" required={quick} pattern="[1-9][0-9]{5}" maxLength={6} value={addressForm.pincode} onChange={(e) => setAddress("pincode", e.target.value)} style={compactControl} /></label>
@@ -507,7 +507,7 @@ export default function BodhiMartCheckoutPage() {
               </fieldset>
             )}
 
-            {quick && (
+            {quick && visibleSlots.length === 0 && (
               <section className="space-y-2 rounded-2xl bg-white p-4 text-sm shadow-sm sm:p-5" aria-live="polite">
                 <h2 className="font-bold"><Copy en="Quick delivery slots" hi="त्वरित डिलीवरी के समय" /></h2>
                 {addressId === 'NEW' ? (
