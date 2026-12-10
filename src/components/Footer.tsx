@@ -27,7 +27,7 @@ const groups = [
       { label: 'Bodhivibes', hi: 'Bodhivibes' },
       { label: 'BodhiFarm', hi: 'BodhiFarm', href: '/bodhifarm-overview' },
       { label: 'BodhiMart', hi: 'BodhiMart', href: '/bodhimart' },
-      { label: 'Bodhibowl', hi: 'Bodhibowl' },
+      { label: 'Bodhibowl', hi: 'Bodhibowl', href: '/bodhimart/products?search=Bodhibowl' },
       { label: 'Abhinav Bihar', hi: 'Abhinav Bihar' },
     ],
   },
