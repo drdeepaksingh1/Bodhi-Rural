@@ -21,11 +21,14 @@ function LoginForm() {
   const accountType = searchParams.get('account');
   const isSellerLogin = accountType === 'seller';
   const isBuyerLogin = accountType === 'buyer';
+  const isDeliveryLogin = accountType === 'delivery';
   const requestedRedirect = searchParams.get('redirect') || '';
   const isBodhiFarmLogin = requestedRedirect === '/bodhifarm' || requestedRedirect.startsWith('/bodhifarm/');
-  const isBodhiMartLogin = isSellerLogin || isBuyerLogin || requestedRedirect === '/bodhimart' || requestedRedirect.startsWith('/bodhimart/');
+  const isBodhiMartLogin = isSellerLogin || isBuyerLogin || isDeliveryLogin || requestedRedirect === '/bodhimart' || requestedRedirect.startsWith('/bodhimart/');
   const loginBrand = isBodhiMartLogin ? copy.mall : isBodhiFarmLogin ? copy.farm : copy.company;
-  const fallbackRedirect = isSellerLogin
+  const fallbackRedirect = isDeliveryLogin
+    ? '/bodhimart/delivery'
+    : isSellerLogin
     ? '/bodhimart/seller/dashboard'
     : isBuyerLogin
       ? '/bodhimart/products'
@@ -35,7 +38,7 @@ function LoginForm() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<LoginStatus | ''>('');
-  const [isForgotPassword, setIsForgotPassword] = useState(false);
+  const [isForgotPassword, setIsForgotPassword] = useState(searchParams.get('forgot') === '1');
 
   // Safely determine the page to open after successful login
   function getSafeRedirectPath() {
@@ -51,7 +54,7 @@ function LoginForm() {
         window.location.origin
       );
 
-      if (parsedUrl.origin !== window.location.origin) {
+      if (parsedUrl.origin !== window.location.origin || parsedUrl.pathname === '/login') {
         return fallbackRedirect;
       }
 
@@ -155,224 +158,87 @@ function LoginForm() {
     setMessage('');
   }
 
+  const heading = isForgotPassword
+    ? <Copy en="Reset password" hi="पासवर्ड बदलें" />
+    : isDeliveryLogin
+      ? <Copy en="Delivery partner login" hi="डिलीवरी पार्टनर लॉग इन" />
+      : isSellerLogin
+        ? <Copy en="Seller login" hi="विक्रेता लॉग इन" />
+        : isBuyerLogin
+          ? <Copy en="Buyer login" hi="खरीदार लॉग इन" />
+          : <Copy en="Sign in" hi="लॉग इन करें" />;
+  const fieldStyle = { margin: '4px 0 0', padding: '9px 12px' };
+  const inputClass = 'block w-full rounded-lg border border-[#cad9ce] bg-white text-gray-900 outline-none focus:border-[#27623b] focus:ring-2 focus:ring-[#27623b]/25 disabled:bg-gray-100';
   return (
-    <main className="min-h-screen flex items-center justify-center bg-[#fff8e9] px-4 py-10">
-
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg">
-
-        {/* Branding */}
-        <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-[#173b2b]">
-            {loginBrand}
-          </h1>
-
-          <p className="mt-2 text-sm text-gray-600">
-            {isForgotPassword
-              ? <Copy en="Reset your account password" hi="अपने खाते का पासवर्ड बदलें" />
-              : isSellerLogin
-                ? <Copy en="Seller workspace sign in" hi="विक्रेता खाते में लॉग इन करें" />
-                : isBuyerLogin
-                  ? <Copy en="Shop and manage your BodhiMart orders" hi="खरीदारी करें और अपने BodhiMart ऑर्डर देखें" />
-                  : language === "hi" ? `${loginBrand} ${copy.welcome}` : `${copy.welcome} ${loginBrand}`}
-          </p>
-        </div>
-
-        {/* Form heading */}
-        <h2 className="mb-6 text-xl font-semibold text-gray-800">
-          {isForgotPassword
-            ? <Copy en="Forgot Password" hi="पासवर्ड भूल गए" />
-            : isSellerLogin
-              ? <Copy en="Seller Login" hi="विक्रेता लॉग इन" />
-              : isBuyerLogin
-                ? <Copy en="Buyer Login" hi="खरीदार लॉग इन" />
-                : <Copy en="Login to Your Account" hi="अपने खाते में लॉग इन करें" />}
-        </h2>
-
-        {!isForgotPassword && (isSellerLogin || isBuyerLogin) && (
-          <p className="-mt-3 mb-5 text-sm leading-6 text-gray-600">
-            {isSellerLogin
-              ? <Copy en="Sign in to manage your approved shop. Seller tools are available after BodhiMart admin approval." hi="अपनी स्वीकृत दुकान प्रबंधित करने के लिए लॉग इन करें। विक्रेता सुविधाएँ स्वीकृति के बाद उपलब्ध होंगी।" />
-              : <Copy en="Browse the catalogue as a guest. Sign in to save products, use your cart and manage orders." hi="बिना लॉग इन किए उत्पाद देखें। उत्पाद सहेजने, कार्ट इस्तेमाल करने और ऑर्डर प्रबंधित करने के लिए लॉग इन करें।" />}
-          </p>
-        )}
-
-        {isBuyerLogin && <Link href="/bodhimart/products" className="mb-4 block text-sm font-semibold text-[#173b2b] underline"><Copy en="Continue shopping" hi="खरीदारी जारी रखें" /></Link>}
-
-        <form
-          onSubmit={
-            isForgotPassword
-              ? handleForgotPassword
-              : handleLogin
-          }
-          className="space-y-5"
-        >
-
-          {/* Email */}
-          <div>
-            <label
-              htmlFor="email"
-              className="mb-2 block text-sm font-medium text-gray-700"
-            >
-              <Copy en="Email Address" hi="ईमेल पता" />
+    <main className="bg-[#f4f8f3] px-4 py-7 sm:py-9">
+      <section className="mx-auto w-full max-w-[380px] rounded-xl border border-[#dae7dd] bg-white p-4 shadow-sm sm:p-5">
+        <p className="mb-1 text-xs font-bold text-[#486253]">{loginBrand}</p>
+        <h1 className="mb-3 text-xl font-bold text-[#173b2b]">{heading}</h1>
+        <form onSubmit={isForgotPassword ? handleForgotPassword : handleLogin} className="space-y-3">
+          <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+            <Copy en="Email address" hi="ईमेल पता" />
+            <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+              placeholder={copy.email} autoComplete="email" required disabled={loading} className={inputClass} style={fieldStyle} />
+          </label>
+          {!isForgotPassword && (
+            <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+              <Copy en="Password" hi="पासवर्ड" />
+              <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+                placeholder={copy.password} autoComplete="current-password" required disabled={loading} className={inputClass} style={fieldStyle} />
             </label>
-
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={copy.email}
-              autoComplete="email"
-              required
-              disabled={loading}
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 outline-none focus:border-[#173b2b] focus:ring-2 focus:ring-[#173b2b]/25 disabled:bg-gray-100"
-            />
-          </div>
-
-          {/* Password - only during login */}
+          )}
           {!isForgotPassword && (
-            <div>
-              <label
-                htmlFor="password"
-                className="mb-2 block text-sm font-medium text-gray-700"
-              >
-                <Copy en="Password" hi="पासवर्ड" />
-              </label>
-
-              <input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={copy.password}
-                autoComplete="current-password"
-                required
-                disabled={loading}
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 outline-none focus:border-[#173b2b] focus:ring-2 focus:ring-[#173b2b]/25 disabled:bg-gray-100"
-              />
-            </div>
-          )}
-
-          {/* Forgot password link */}
-          {!isForgotPassword && (
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={openForgotPassword}
-                disabled={loading}
-                className="text-sm font-medium text-[#173b2b] hover:text-green-900"
-              >
-                <Copy en="Forgot Password?" hi="पासवर्ड भूल गए?" />
-              </button>
-            </div>
-          )}
-
-          {/* Status message */}
-          {message && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800"
-            >
-              {copy[message]}
-            </div>
-          )}
-
-          {/* Submit button */}
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-[#173b2b] px-4 py-3 font-semibold text-white transition hover:bg-[#102c20] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {loading
-              ? <Copy en="Please wait..." hi="कृपया प्रतीक्षा करें…" />
-              : isForgotPassword
-                ? <Copy en="Send Reset Password Link" hi="पासवर्ड बदलने का लिंक भेजें" />
-                : <Copy en="Login" hi="लॉग इन करें" />}
-          </button>
-
-        </form>
-
-        {!isForgotPassword && !isBodhiMartLogin && (
-          <div className="mt-5 rounded-xl border border-green-100 bg-green-50 px-4 py-4 text-center">
-            <p className="text-sm text-gray-700"><Copy en="Are you a farmer?" hi="क्या आप किसान हैं?" /></p>
-            <Link
-              href="/farmer/register"
-              className="mt-1 inline-block text-sm font-bold text-[#173b2b] underline underline-offset-4 hover:text-green-950"
-            >
-              <Copy en="Register as a farmer" hi="किसान के रूप में पंजीकरण करें" /> <span aria-hidden="true">→</span>
-            </Link>
-          </div>
-        )}
-
-
-        {/* Back to login */}
-        {isForgotPassword && (
-          <div className="mt-6 text-center">
-            <button
-              type="button"
-              onClick={openLogin}
-              disabled={loading}
-              className="text-sm font-medium text-[#173b2b] hover:text-green-900"
-            >
-              <Copy en="Back to Login" hi="लॉग इन पर लौटें" />
+            <button type="button" onClick={openForgotPassword} disabled={loading}
+              className="block min-h-7 text-left text-xs font-semibold text-[#27623b] underline underline-offset-2">
+              <Copy en="Forgot password?" hi="पासवर्ड भूल गए?" />
             </button>
-          </div>
+          )}
+          {message && <p role="status" className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-900">{copy[message]}</p>}
+          <button type="submit" disabled={loading}
+            className="min-h-10 w-full rounded-lg bg-[#173b2b] px-4 text-sm font-bold text-white hover:bg-[#102c20] disabled:opacity-60">
+            {loading
+              ? <Copy en="Please wait…" hi="कृपया प्रतीक्षा करें…" />
+              : isForgotPassword
+                ? <Copy en="Send reset link" hi="पासवर्ड बदलने का लिंक भेजें" />
+                : <Copy en="Sign in" hi="लॉग इन करें" />}
+          </button>
+        </form>
+        {isForgotPassword ? (
+          <button type="button" onClick={openLogin} disabled={loading} className="mt-2 min-h-8 text-xs font-semibold text-[#27623b] underline underline-offset-2">
+            <Copy en="Back to login" hi="लॉग इन पर लौटें" />
+          </button>
+        ) : (
+          <nav aria-label="Account options" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[#e2ebe3] pt-3 text-xs font-semibold text-[#27623b] underline underline-offset-2">
+            {isBodhiMartLogin ? (
+              <>
+                <Link href="/bodhimart/login"><Copy en="Other accounts" hi="अन्य खाते" /></Link>
+                {isBuyerLogin && (
+                  <>
+                    <Link href={`/bodhimart/register?redirect=${encodeURIComponent(requestedRedirect || '/bodhimart/products')}`}><Copy en="Create account" hi="खाता बनाएँ" /></Link>
+                    <Link href="/bodhimart/products"><Copy en="Continue shopping" hi="खरीदारी जारी रखें" /></Link>
+                  </>
+                )}
+                {isDeliveryLogin && <Link href="/bodhimart/delivery/register"><Copy en="Apply to deliver" hi="डिलीवरी के लिए आवेदन करें" /></Link>}
+              </>
+            ) : (
+              <>
+                <Link href="/farmer/register"><Copy en="Register as a farmer" hi="किसान के रूप में पंजीकरण करें" /></Link>
+                <Link href="/login?account=delivery&redirect=%2Fbodhimart%2Fdelivery"><Copy en="Delivery partner login" hi="डिलीवरी पार्टनर लॉग इन" /></Link>
+                <Link href="/"><Copy en="Bodhi Rural home" hi="बोधी रूरल होम" /></Link>
+              </>
+            )}
+          </nav>
         )}
-
-        {!isForgotPassword && (
-          <div className="mt-6 text-center text-sm text-gray-600">
-            <a
-              href={isSellerLogin
-                ? '/login?account=buyer&redirect=%2Fbodhimart%2Fproducts'
-                : isBuyerLogin
-                  ? '/login?account=seller&redirect=%2Fbodhimart%2Fseller%2Fdashboard'
-                  : isBodhiMartLogin
-                    ? '/bodhimart/login'
-                    : '/'}
-              className="font-semibold text-[#173b2b] underline"
-            >
-              {isSellerLogin
-                ? <Copy en="Shopping instead? Buyer login" hi="खरीदारी करनी है? खरीदार लॉग इन" />
-                : isBuyerLogin
-                  ? <Copy en="Selling on BodhiMart? Seller login" hi="BodhiMart पर बेचना है? विक्रेता लॉग इन" />
-                  : isBodhiMartLogin
-                    ? <Copy en="Choose buyer or seller sign in" hi="खरीदार या विक्रेता लॉग इन चुनें" />
-                    : <Copy en="Return to Bodhi Rural" hi="बोधी रूरल पर वापस जाएँ" />}
-            </a>
-          </div>
-        )}
-
-        {!isForgotPassword && isBuyerLogin && (
-          <p className="mt-3 text-center text-sm text-gray-600">
-            <Copy en="New to BodhiMart?" hi="बोधीमार्ट पर नए हैं?" />{' '}
-            <a
-              href={`/bodhimart/register?redirect=${encodeURIComponent(searchParams.get('redirect') || '/bodhimart/products')}`}
-              className="font-semibold text-[#173b2b] underline"
-            >
-              <Copy en="Create a buyer account" hi="खरीदार खाता बनाएँ" />
-            </a>
-          </p>
-        )}
-
-        {/* Footer */}
-        <div className="mt-8 border-t border-gray-200 pt-5 text-center">
-          <p className="text-xs text-gray-500">
-            {loginBrand} | Bodhi Rural Livelihood & Agri Pvt. Ltd.
-          </p>
-        </div>
-
-      </div>
+      </section>
     </main>
   );
 }
 
-// Suspense boundary required by Next.js 14
 export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen flex items-center justify-center bg-[#fff8e9]">
+        <main className="bg-[#f4f8f3] px-4 py-10 text-center">
           <p className="text-gray-600">
             <Copy en="Loading login…" hi="लॉग इन पेज खुल रहा है…" />
           </p>

@@ -1,243 +1,97 @@
 import Link from 'next/link';
+import { Bike, Headphones, Store } from 'lucide-react';
 import { Copy } from '../app/bodhimart/language';
+
+const groups = [
+  {
+    title: 'About', hi: 'हमारे बारे में',
+    links: [
+      { label: 'About us', hi: 'हमारे बारे में', href: '/about' },
+      { label: 'Contact us', hi: 'संपर्क करें', href: '/contact' },
+      { label: 'Careers', hi: 'करियर', href: '/careers' },
+      { label: 'Projects', hi: 'परियोजनाएँ', href: '/projects' },
+      { label: 'Training', hi: 'प्रशिक्षण', href: '/skills-training' },
+      { label: 'Trust & transparency', hi: 'विश्वास और पारदर्शिता', href: '/trust' },
+    ],
+  },
+  {
+    title: 'Group companies', hi: 'समूह की कंपनियाँ',
+    links: [
+      { label: 'Tattvabodhini Technologies', hi: 'Tattvabodhini Technologies' },
+      { label: 'Bodhi Rural & Agri', hi: 'Bodhi Rural & Agri', href: '/about' },
+    ],
+  },
+  {
+    title: 'Our brands', hi: 'हमारे ब्रांड',
+    links: [
+      { label: 'Bodhivibes', hi: 'Bodhivibes' },
+      { label: 'BodhiFarm', hi: 'BodhiFarm', href: '/bodhifarm-overview' },
+      { label: 'BodhiMart', hi: 'BodhiMart', href: '/bodhimart' },
+      { label: 'Bodhibowl', hi: 'Bodhibowl' },
+      { label: 'Abhinav Bihar', hi: 'Abhinav Bihar' },
+    ],
+  },
+  {
+    title: 'Help & policies', hi: 'सहायता और नीतियाँ',
+    links: [
+      { label: 'Payments & orders', hi: 'भुगतान और ऑर्डर', href: '/bodhimart/help#support' },
+      { label: 'Delivery', hi: 'डिलीवरी', href: '/bodhimart/help#delivery' },
+      { label: 'Returns & refunds', hi: 'वापसी और रिफंड', href: '/bodhimart/help#returns' },
+      { label: 'Cancellations', hi: 'रद्द करना', href: '/bodhimart/help#cancellations' },
+      { label: 'Privacy policy', hi: 'गोपनीयता नीति', href: '/privacy-policy' },
+      { label: 'Terms & conditions', hi: 'नियम और शर्तें', href: '/terms-and-conditions' },
+      { label: 'Disclaimer', hi: 'अस्वीकरण', href: '/disclaimer' },
+    ],
+  },
+];
+const footerActions = [
+  { Icon: Store, href: '/bodhimart/seller/register', label: 'Become a seller', hi: 'विक्रेता बनें' },
+  { Icon: Bike, href: '/bodhimart/delivery/register', label: 'Deliver with BodhiMart', hi: 'बोधीमार्ट के साथ डिलीवरी करें' },
+  { Icon: Headphones, href: '/bodhimart/help', label: 'Help centre', hi: 'सहायता केंद्र' },
+];
+const linkStyle = 'rounded-sm underline-offset-4 hover:text-white hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2';
 
 export default function Footer() {
   return (
-    <footer
-      style={{
-        background: 'var(--green2)',
-        color: '#ffffff',
-        marginTop: '50px',
-      }}
-    >
-      <div
-        className="container"
-        style={{
-          paddingTop: '30px',
-          paddingBottom: '16px',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: '35px',
-            justifyContent: 'space-between',
-          }}
-        >
-          {/* Company */}
-          <div
-            style={{
-              flex: '1 1 340px',
-              minWidth: '260px',
-            }}
-          >
-            <Link href="/" className="mb-3 inline-block font-serif text-3xl font-semibold text-[#fff8e9]">
-              <Copy en="Bodhi Rural" hi="बोधी रूरल" />
-            </Link>
-
-            <p
-              style={{
-                fontSize: '14px',
-                lineHeight: '1.55',
-                margin: '0 0 10px',
-                maxWidth: '460px',
-              }}
-            >
-              <Copy en="Bodhi Rural Livelihood & Agri Private Limited works toward building sustainable agricultural and rural livelihood ecosystems across India." hi="बोधि रूरल लाइवलीहुड एंड एग्री प्राइवेट लिमिटेड भारत में टिकाऊ कृषि और ग्रामीण आजीविका को बढ़ावा देने के लिए काम करती है।" />
-            </p>
-
-            <p
-              style={{
-                fontSize: '14px',
-                fontStyle: 'italic',
-                margin: 0,
-                opacity: 0.9,
-              }}
-            >
-              &quot;Bodhi – Growing Together&quot;
-            </p>
-          </div>
-
-          {/* Quick Links */}
-          <div
-            style={{
-              flex: '0 1 180px',
-              minWidth: '160px',
-            }}
-          >
-            <h3
-              style={{
-                fontSize: '16px',
-                margin: '0 0 13px',
-                color: '#ffffff',
-              }}
-            >
-              <Copy en="QUICK LINKS" hi="महत्वपूर्ण लिंक" />
-            </h3>
-
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '7px',
-              }}
-            >
-              <Link href="/about" style={linkStyle}>
-                <Copy en="About" hi="हमारे बारे में" />
+    <footer data-site-footer className="border-t-2 border-[#85a971] bg-[#13271f] text-[#e3ebe5]">
+      <div className="mx-auto grid-cols-2 gap-x-5 gap-y-7 px-5 py-8 [display:grid] sm:grid-cols-3 lg:max-w-[1320px] lg:grid-cols-[1fr_1.2fr_.85fr_1.15fr_1.55fr] lg:gap-x-8 lg:py-10">
+        {groups.map(({ title, hi, links }) => (
+          <section key={title}>
+            <h2 className="mb-3 text-[11px] font-bold uppercase tracking-widest text-[#b4c7b8]"><Copy en={title} hi={hi} /></h2>
+            <ul className="space-y-1.5 break-words text-[13px] leading-snug">
+              {links.map((link) => (
+                <li key={link.label}>
+                  {link.href
+                    ? <Link className={linkStyle} href={link.href}><Copy en={link.label} hi={link.hi} /></Link>
+                    : <Copy en={link.label} hi={link.hi} />}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        <section className="col-span-2 border-t border-white/15 pt-5 sm:col-span-2 lg:col-span-1 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+          <h2 className="mb-3 text-[11px] font-bold uppercase tracking-widest text-[#b4c7b8]"><Copy en="Registered office" hi="पंजीकृत कार्यालय" /></h2>
+          <address className="space-y-1 text-[13px] not-italic leading-relaxed">
+            <p className="font-semibold text-white">Bodhi Rural Livelihood &amp; Agri Pvt. Ltd.</p>
+            <p><Copy en="Islampur, Nalanda, Bihar, India – 801303" hi="इस्लामपुर, नालंदा, बिहार, भारत – 801303" /></p>
+            <p>CIN U46209BR2026PTC083153</p>
+            <p><Link className={linkStyle} href="tel:+917667979679">+91 76679 79679</Link></p>
+            <p><Link className={linkStyle} href="mailto:ceo@brlps.co.in">ceo@brlps.co.in</Link></p>
+          </address>
+        </section>
+      </div>
+      <div className="border-t border-white/15 bg-[#0d2018]">
+        <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-3 text-xs">
+          <nav aria-label="Marketplace services" className="flex flex-wrap gap-x-5 gap-y-2">
+            {footerActions.map(({ Icon, href, label, hi }) => (
+              <Link key={href} href={href} className={`inline-flex items-center gap-1.5 ${linkStyle}`}>
+                <Icon size={15} aria-hidden="true" className="text-[#cae2ac]" /><Copy en={label} hi={hi} />
               </Link>
-
-              <Link href="/bodhifarm-overview" style={linkStyle}>
-                BodhiFarm
-              </Link>
-
-              <Link href="/bodhimart" style={linkStyle}>
-                BodhiMart
-              </Link>
-
-              <Link href="/farmer-network" style={linkStyle}>
-                <Copy en="Rural Network" hi="ग्रामीण नेटवर्क" />
-              </Link>
-
-              <Link href="/projects" style={linkStyle}>
-                <Copy en="Projects" hi="परियोजनाएँ" />
-              </Link>
-
-              <Link href="/trust" style={linkStyle}><Copy en="Trust & Transparency" hi="विश्वास और पारदर्शिता" /></Link>
-              <Link href="/research" style={linkStyle}><Copy en="Research" hi="शोध" /></Link>
-              <Link href="/careers" style={linkStyle}><Copy en="Careers" hi="करियर" /></Link>
-
-              <Link href="/contact" style={linkStyle}>
-                <Copy en="Contact" hi="संपर्क" />
-              </Link>
-
-              <Link href="/skills-training" style={linkStyle}>
-                <Copy en="Skills & Training" hi="कौशल और प्रशिक्षण" />
-              </Link>
-            </div>
-          </div>
-
-          {/* Get in Touch */}
-          <div
-            style={{
-              flex: '1 1 250px',
-              minWidth: '230px',
-            }}
-          >
-            <h3
-              style={{
-                fontSize: '16px',
-                margin: '0 0 13px',
-                color: '#ffffff',
-              }}
-            >
-              <Copy en="GET IN TOUCH" hi="संपर्क करें" />
-            </h3>
-
-            <p
-              style={{
-                fontWeight: 700,
-                margin: '0 0 7px',
-                fontSize: '14px',
-              }}
-            >
-              Bodhi Rural Livelihood & Agri Pvt. Ltd.
-            </p>
-
-            <p
-              style={{
-                margin: 0,
-                lineHeight: '1.5',
-                fontSize: '14px',
-              }}
-            >
-              <Copy en="Islampur, Nalanda" hi="इस्लामपुर, नालंदा" />
-              <br />
-              <Copy en="Bihar, India – 801303" hi="बिहार, भारत – 801303" />
-            </p>
-
-            <p
-              style={{
-                margin: '8px 0 0',
-                lineHeight: '1.5',
-                fontSize: '14px',
-              }}
-            >
-              <Copy en="Phone:" hi="फ़ोन:" /> <a href="tel:+917667979679" style={{ color: '#ffffff', textDecoration: 'none' }}>+91 76679 79679</a>
-              <br />
-              <Copy en="Email" hi="ईमेल" />{' '}
-              <a
-                href="mailto:ceo@brlps.co.in"
-                style={{
-                  color: '#ffffff',
-                  textDecoration: 'none',
-                }}
-              >
-                ceo@brlps.co.in
-              </a>
-              <br />
-              CIN U46209BR2026PTC083153
-              <br />
-              <Copy en="Website:" hi="वेबसाइट:" />{' '}
-              <a href="https://www.brlps.co.in" style={{ color: '#ffffff', textDecoration: 'none' }}>
-                www.brlps.co.in
-              </a>
-            </p>
-          </div>
-        </div>
-
-        <nav aria-label="Legal" className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm underline underline-offset-4">
-          <Link href="/privacy-policy"><Copy en="Privacy Policy" hi="गोपनीयता नीति" /></Link>
-          <Link href="/terms-and-conditions"><Copy en="Terms & Conditions" hi="नियम और शर्तें" /></Link>
-          <Link href="/disclaimer"><Copy en="Disclaimer" hi="अस्वीकरण" /></Link>
-        </nav>
-
-        {/* Bottom */}
-        <div
-          style={{
-            borderTop: '1px solid rgba(255,255,255,0.25)',
-            marginTop: '25px',
-            paddingTop: '13px',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: '10px',
-            }}
-          >
-            <small
-              style={{
-                fontSize: '12px',
-                opacity: 0.8,
-              }}
-            >
-              © 2026 BODHI RURAL LIVELIHOOD & AGRI PRIVATE LIMITED. All
-              rights reserved.<br />
-               Designed by: Tattvabodhini Technologies Private Limited
-            </small>
-
-            <small
-              style={{
-                fontSize: '12px',
-                opacity: 0.8,
-              }}
-            >
-              <Copy en="Islampur, Nalanda, Bihar, India" hi="इस्लामपुर, नालंदा, बिहार, भारत" />
-            </small>
-          </div>
+            ))}
+          </nav>
+          <small className="text-xs text-[#c2cfc5]">© {new Date().getFullYear()} Bodhi Rural Livelihood &amp; Agri Pvt. Ltd.</small>
         </div>
       </div>
     </footer>
   );
 }
-
-const linkStyle = {
-  color: '#ffffff',
-  textDecoration: 'none',
-  fontSize: '14px',
-  opacity: 0.9,
-};

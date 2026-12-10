@@ -27,7 +27,7 @@ export default async function DeliveryRegistration({ searchParams }: { searchPar
     <p><Copy en="Apply to deliver BodhiMart orders in your area. Our team reviews each application before enabling delivery access." hi="अपने क्षेत्र में बोधीमार्ट के ऑर्डर पहुँचाने के लिए आवेदन करें। डिलीवरी की सुविधा देने से पहले हमारी टीम आवेदन की समीक्षा करती है।" /></p>
     {!user ? <div className="flex flex-wrap gap-4 font-semibold underline">
       <Link href={'/bodhimart/register?redirect=' + encodeURIComponent(route)}><Copy en="Create an account and verify email" hi="खाता बनाएँ और ईमेल सत्यापित करें" /></Link>
-      <Link href={'/login?redirect=' + encodeURIComponent(route)}><Copy en="Sign in to apply" hi="आवेदन के लिए लॉग इन करें" /></Link>
+      <Link href={'/login?account=delivery&redirect=' + encodeURIComponent(route)}><Copy en="Sign in to apply" hi="आवेदन के लिए लॉग इन करें" /></Link>
     </div> : error ? <p role="alert"><Copy en="Application status is temporarily unavailable." hi="आवेदन की स्थिति अभी उपलब्ध नहीं है।" /></p> : status ? <div className="space-y-3 rounded-lg border p-4" role="status">
       {status === 'PENDING' && <Copy en="Your application is awaiting review." hi="आपके आवेदन की समीक्षा बाकी है।" />}
       {status === 'REJECTED' && <Copy en="Your application was not approved. Contact BodhiMart support for help." hi="आपका आवेदन स्वीकृत नहीं हुआ। सहायता के लिए बोधीमार्ट से संपर्क करें।" />}
