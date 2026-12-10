@@ -18,16 +18,16 @@ export function Copy({ en, hi }: { en: string; hi: string }) {
   return useBodhiMartLanguage() === 'hi' ? hi : en;
 }
 
-export function BuyerLanguageSwitch() {
+export function BuyerLanguageSwitch({ compact = false }: { compact?: boolean } = {}) {
   const language = useBodhiMartLanguage();
   const changeLanguage = useContext(ChangeLanguageContext);
   return (
     <div role="group" aria-label={language === 'hi' ? 'भाषा' : 'Language'}
-      className="inline-flex h-8 items-center gap-0.5 rounded-full border border-yellow-300 bg-white p-0.5 text-[#064619] sm:h-9">
+      className={`inline-flex shrink-0 items-center gap-0.5 rounded-full border border-yellow-300 bg-white p-0.5 text-[#064619] ${compact ? 'h-7' : 'h-8 sm:h-9'}`}>
       <button type="button" lang="hi" aria-pressed={language === 'hi'} onClick={() => changeLanguage('hi')}
-        className="h-full rounded-full px-2 text-xs font-bold aria-pressed:bg-[#ffdb19] sm:px-3">हिंदी</button>
+        className={`h-full rounded-full font-bold aria-pressed:bg-[#ffdb19] ${compact ? 'px-1.5 text-[11px]' : 'px-2 text-xs sm:px-3'}`}>हिंदी</button>
       <button type="button" lang="en" aria-pressed={language === 'en'} onClick={() => changeLanguage('en')}
-        className="h-full rounded-full px-2 text-xs font-bold aria-pressed:bg-[#ffdb19] sm:px-3">English</button>
+        className={`h-full rounded-full font-bold aria-pressed:bg-[#ffdb19] ${compact ? 'px-1.5 text-[11px]' : 'px-2 text-xs sm:px-3'}`}>English</button>
     </div>
   );
 }

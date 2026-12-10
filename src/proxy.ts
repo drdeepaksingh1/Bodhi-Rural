@@ -64,7 +64,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (pathname === '/login' && user) {
+  const switchToDelivery = request.nextUrl.searchParams.get('account') === 'delivery' && request.nextUrl.searchParams.get('switch') === '1';
+  if (pathname === '/login' && user && !switchToDelivery) {
     const requestedRedirect = request.nextUrl.searchParams.get('redirect');
     let destination = new URL('/dashboard', request.url);
 

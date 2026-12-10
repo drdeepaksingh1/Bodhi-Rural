@@ -11,14 +11,14 @@ export default function SiteHeader() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [redirectPath, setRedirectPath] = useState<string | null>(null);
-  const [loginAccount, setLoginAccount] = useState<'buyer' | 'seller' | null>(null);
+  const [loginAccount, setLoginAccount] = useState<'buyer' | 'seller' | 'delivery' | null>(null);
 
   const syncRedirectPath = useEffectEvent(() => {
     if (pathname === '/login') {
       const params = new URLSearchParams(window.location.search);
       setRedirectPath(params.get('redirect'));
       const account = params.get('account');
-      setLoginAccount(account === 'buyer' || account === 'seller' ? account : null);
+      setLoginAccount(account === 'buyer' || account === 'seller' || account === 'delivery' ? account : null);
     } else {
       setRedirectPath(null);
       setLoginAccount(null);
@@ -34,19 +34,9 @@ export default function SiteHeader() {
     setMenuOpen(false);
   }
 
-  const isBodhiMartPage = pathname.startsWith('/bodhimart');
-  const loginHref = isBodhiMartPage
-    ? '/bodhimart/login'
-    : loginAccount
-      ? `/login?account=${loginAccount}${redirectPath ? `&redirect=${encodeURIComponent(redirectPath)}` : ''}`
-      : '/login';
-  const loginLabel = isBodhiMartPage
-    ? 'Buyer / Seller Login'
-    : loginAccount === 'seller'
-      ? 'Seller Login'
-      : loginAccount === 'buyer'
-        ? 'Buyer Login'
-        : 'Login';
+  const isBodhiMartPage = pathname.startsWith('/bodhimart') || (pathname === '/login' && loginAccount !== null);
+  const loginHref = isBodhiMartPage ? '/bodhimart/login' : '/login';
+  const loginLabel = isBodhiMartPage ? 'Marketplace login' : 'Login';
   const loginPageIsActive = pathname === '/login' || pathname === '/bodhimart/login';
 
   const navigation = isBodhiMartPage && pathname !== '/bodhimart/business-enquiry'
@@ -98,22 +88,13 @@ export default function SiteHeader() {
 
   return (
     <header
+      className="sticky top-0 z-50 shadow-sm print:static"
       style={{
         background: 'var(--green2)',
         color: '#ffffff',
         width: '100%',
       }}
     >
-      {isBodhiMartPage && (
-        <div className="border-b border-white/20 px-4">
-          <div className="mx-auto max-w-[1320px]">
-            <Link href="/" className="inline-flex min-h-11 items-center gap-2 text-sm underline underline-offset-4">
-              <span aria-hidden="true">←</span>
-              <Copy en="Back to Bodhi Rural" hi="बोधी रूरल पर वापस जाएँ" />
-            </Link>
-          </div>
-        </div>
-      )}
       <div
         className="container"
         style={{
@@ -122,8 +103,8 @@ export default function SiteHeader() {
           justifyContent: 'space-between',
           width: '100%',
           maxWidth: isBodhiMartPage ? undefined : '1304px',
-          minHeight: '82px',
-          gap: '20px',
+          minHeight: '58px',
+          gap: '12px',
         }}
       >
         {/* Logo */}
@@ -143,7 +124,7 @@ export default function SiteHeader() {
             height={90}
             priority
             style={{
-              width: '220px',
+              width: '172px',
               height: 'auto',
               objectFit: 'contain',
             }}
@@ -179,7 +160,7 @@ export default function SiteHeader() {
               marginLeft: '4px',
             }}
           >
-            <Copy en={loginLabel} hi={isBodhiMartPage ? 'खरीदार / विक्रेता लॉग इन' : loginAccount === 'seller' ? 'विक्रेता लॉग इन' : loginAccount === 'buyer' ? 'खरीदार लॉग इन' : 'लॉग इन'} />
+            <Copy en={loginLabel} hi={isBodhiMartPage ? 'बाज़ार लॉग इन' : 'लॉग इन'} />
           </Link>
         </nav>
 
@@ -199,7 +180,7 @@ export default function SiteHeader() {
             color: '#ffffff',
             borderRadius: '6px',
             padding: '7px 11px',
-            fontSize: '24px',
+            fontSize: '20px',
             lineHeight: 1,
             cursor: 'pointer',
           }}
@@ -211,7 +192,7 @@ export default function SiteHeader() {
       {/* Mobile Navigation */}
       {menuOpen && (
         <div
-          className="mobileMenu"
+          className="mobileMenu max-h-[calc(100dvh-58px)] overflow-y-auto"
           style={{
             background: 'var(--green2)',
             borderTop:
@@ -241,7 +222,7 @@ export default function SiteHeader() {
               textAlign: 'center',
             }}
           >
-            <Copy en={loginLabel} hi={isBodhiMartPage ? 'खरीदार / विक्रेता लॉग इन' : loginAccount === 'seller' ? 'विक्रेता लॉग इन' : loginAccount === 'buyer' ? 'खरीदार लॉग इन' : 'लॉग इन'} />
+            <Copy en={loginLabel} hi={isBodhiMartPage ? 'बाज़ार लॉग इन' : 'लॉग इन'} />
           </Link>
         </div>
       )}
@@ -273,7 +254,7 @@ export default function SiteHeader() {
           }
 
           img {
-            width: 180px !important;
+            width: 148px !important;
           }
         }
       `}</style>

@@ -30,7 +30,7 @@ async function acceptOffer(form: FormData) {
 export default async function DeliveryPartnerPage({ searchParams }: { searchParams: Promise<{ offer?: string; tab?: string }> }) {
   const client = await createClient();
   const { data: { user } } = await client.auth.getUser();
-  if (!user) redirect('/login?redirect=%2Fbodhimart%2Fdelivery');
+  if (!user) redirect('/login?account=delivery&redirect=%2Fbodhimart%2Fdelivery');
 
   const { data, error } = await client.rpc('bodhimart_my_deliveries');
   const deliveries: Delivery[] = data ?? [];
@@ -70,7 +70,12 @@ export default async function DeliveryPartnerPage({ searchParams }: { searchPara
           ))}
         </nav>
       )}
-      {error?.code === '42501' && <Link className="mt-2 inline-block underline" href="/bodhimart/delivery/register"><Copy en="Register as a delivery partner" hi="डिलीवरी पार्टनर पंजीकरण" /></Link>}
+      {error?.code === '42501' && (
+        <div className="mt-2 flex flex-wrap gap-3 text-sm font-semibold underline underline-offset-2">
+          <Link href="/login?account=delivery&switch=1&redirect=%2Fbodhimart%2Fdelivery"><Copy en="Sign in with a delivery partner account" hi="डिलीवरी पार्टनर खाते से लॉग इन करें" /></Link>
+          <Link href="/bodhimart/delivery/register"><Copy en="Apply to become a delivery partner" hi="डिलीवरी पार्टनर के लिए आवेदन करें" /></Link>
+        </div>
+      )}
       {offer === 'accepted' && <p role="status"><Copy en="Delivery assigned to you." hi="डिलीवरी आपको सौंपी गई है।" /></p>}
       {offer === 'rejected' && <p role="status"><Copy en="Delivery offer declined." hi="डिलीवरी ऑफ़र अस्वीकार किया गया।" /></p>}
       {offer === 'closed'  && <p role="status"><Copy en="This offer expired or is already assigned." hi="ऑफ़र समाप्त हो गया है या डिलीवरी किसी को सौंपी जा चुकी है।" /></p>}

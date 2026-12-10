@@ -3,12 +3,15 @@
 import { Copy } from '../language';
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { Package } from 'lucide-react';
 import { createClient } from "../../../lib/supabase/client";
 
 type Product = {
   id: string;
   product_id: string;
   name: string;
+  image_url: string | null;
   brand: string | null;
   unit: string | null;
   mrp: number;
@@ -38,6 +41,19 @@ type Inventory = {
   product_id: string;
   available_quantity: number;
 };
+
+function CartThumbnail({ src }: { src: string | null }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="relative flex size-[68px] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-green-100 bg-[#f5f8f3] sm:size-24">
+      <Package size={24} className="text-[#5e7766]" aria-hidden="true" />
+      {src && !failed && (
+        <Image src={src} alt="" width={96} height={96} unoptimized
+          className="absolute inset-0 size-full bg-white object-contain p-1" onError={() => setFailed(true)} />
+      )}
+    </div>
+  );
+}
 
 export default function BodhiMartCartPage() {
   const supabase = useMemo(() => createClient(), []);
@@ -120,7 +136,7 @@ export default function BodhiMartCartPage() {
         await supabase
           .from("marketplace_products")
           .select(
-            "id, product_id, name, brand, unit, mrp, selling_price, minimum_order_quantity, maximum_order_quantity, delivery_available, status"
+            "id, product_id, name, image_url, brand, unit, mrp, selling_price, minimum_order_quantity, maximum_order_quantity, delivery_available, status"
           )
           .in("id", productIds);
 
@@ -444,7 +460,7 @@ export default function BodhiMartCartPage() {
             </Link>
           </div>
         ) : (
-          <div className="grid gap-8 lg:grid-cols-3">
+          <div className="gap-4 [display:grid] lg:grid-cols-3 lg:gap-6">
             {/* Cart Items */}
             <div className="space-y-4 lg:col-span-2">
               {items.map((item) => {
@@ -453,17 +469,14 @@ export default function BodhiMartCartPage() {
                 return (
                   <div
                     key={item.id}
-                    className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"
+                    className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4"
                   >
-                    <div className="flex flex-col gap-5 sm:flex-row">
-                      {/* Product Icon */}
-                      <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-green-50 to-amber-50 text-4xl">
-                        🌾
-                      </div>
+                    <div className="flex items-start gap-3 sm:gap-4">
+                      <CartThumbnail key={product?.image_url ?? item.id} src={product?.image_url ?? null} />
 
                       {/* Details */}
                       <div className="min-w-0 flex-1">
-                        <div className="flex flex-col justify-between gap-3 sm:flex-row">
+                        <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
                           <div>
                             <h2 className="text-lg font-bold text-gray-900">
                               {product?.name ||
@@ -528,7 +541,7 @@ export default function BodhiMartCartPage() {
                         )}
 
                         {/* Controls */}
-                        <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center overflow-hidden rounded-lg border border-gray-300">
                             <button
                               disabled={

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { SiteLanguage } from './bodhimart/language';
 import SiteHeader from '../components/SiteHeader';
+import { ShopNavigation } from './bodhimart/ShopNavigation';
 import Footer from '../components/Footer';
 
 const organizationSchema = {
@@ -60,7 +61,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html:
+          `(() => {
+            const embedded = navigator.userAgent.includes('BodhiMartApp/');
+            const launched = new URLSearchParams(location.search).get('surface') === 'bodhimart-app';
+            if (embedded || launched) document.documentElement.dataset.bodhimartApp = '';
+            try {
+              if (launched) sessionStorage.setItem('bodhimart-app', '1');
+              if (sessionStorage.getItem('bodhimart-app') === '1') document.documentElement.dataset.bodhimartApp = '';
+            } catch { /* The app entry page can still hide the footer. */ }
+          })();`
+        }} />
+      </head>
       <body>
         <script
           type="application/ld+json"
@@ -68,8 +82,10 @@ export default function RootLayout({
         />
         <SiteLanguage>
           <SiteHeader />
-          {children}
-          <Footer />
+          <ShopNavigation>
+            {children}
+            <Footer />
+          </ShopNavigation>
         </SiteLanguage>
       </body>
     </html>
