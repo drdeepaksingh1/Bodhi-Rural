@@ -1,9 +1,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { Suspense } from 'react';
 import { ArrowRight, CalendarDays, MapPin, ShieldCheck, Store, Zap } from 'lucide-react';
 import { Copy } from './language';
-import StorefrontShelves, { ShelfLoading } from './StorefrontShelves';
+import StorefrontShelves from './StorefrontShelves';
 import BuyerSearch from './BuyerSearch';
 import { buyerDepartmentHref, type BuyerDepartment } from './buyer-layout-routes';
 import styles from './buyer-storefront.module.css';
@@ -162,9 +161,7 @@ export default function Storefront({ active }: { active: BuyerDepartment | 'home
           ))}
         </ul>}
 
-        <Suspense key={active} fallback={<ShelfLoading />}>
-          <StorefrontShelves shelves={shelves} returnTo={returnTo} />
-        </Suspense>
+        <StorefrontShelves shelves={shelves} returnTo={returnTo} />
 
         <nav aria-label="BodhiMart services" className={styles.servicesLinks}>
           <Link href="/bodhimart/business-enquiry"><Copy en="Bulk sourcing enquiries" hi="थोक खरीद पूछताछ" /></Link>
