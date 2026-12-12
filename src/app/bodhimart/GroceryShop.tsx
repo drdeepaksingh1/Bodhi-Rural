@@ -11,7 +11,7 @@ import { Copy, useBodhiMartLanguage } from './language';
 import ProductPhoto from './ProductPhoto';
 import styles from './grocery-shop.module.css';
 
-export type GroceryCategory = { en: string; hi: string; slug: string; aliases?: readonly string[] };
+export type GroceryCategory = { en: string; hi: string; slug: string; tile: number; aliases?: readonly string[] };
 export type GroceryProduct = {
   id: string;
   code: string;
@@ -190,8 +190,14 @@ export default function GroceryShop({ groups, products }: {
       </label>
     </div>
     <div className={styles.categories} role="group" aria-label={language === 'hi' ? 'किराना श्रेणियाँ' : 'Grocery categories'}>
-      {[{ slug: '', en: 'All groceries', hi: 'सभी किराना' }, ...groups].map(({ slug, en, hi }) =>
-        <button type="button" key={slug} aria-pressed={category === slug} onClick={() => { setCategory(slug); setVisibleCount(productLimit); }}><Copy en={en} hi={hi} /></button>)}
+      {[{ slug: '', en: 'All groceries', hi: 'सभी किराना', tile: 0 }, ...groups].map(({ slug, en, hi, tile }) =>
+        <button type="button" key={slug} aria-pressed={category === slug} onClick={() => { setCategory(slug); setVisibleCount(productLimit); }}>
+          <span aria-hidden="true" className={styles.categoryArt} style={{
+            backgroundImage: 'url(/branding/buyer/grocery-category-tiles.webp)',
+            backgroundPosition: (tile % 4) * (100 / 3) + '% ' + Math.floor(tile / 4) * (100 / 3) + '%',
+          }} />
+          <span><Copy en={en} hi={hi} /></span>
+        </button>)}
     </div>
     {cart.length > 0 && <div className={styles.receiptWrap}><Link href="/bodhimart/cart" className={styles.receipt}>
       <ShoppingBasket size={20} aria-hidden="true" />

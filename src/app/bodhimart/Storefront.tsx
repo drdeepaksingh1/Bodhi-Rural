@@ -36,18 +36,18 @@ const foodCategories = [
 ];
 
 const groceryCategories = [
-  { en: 'Fresh Produce', hi: 'ताज़े उत्पाद', slug: 'fresh-produce', tile: 2 },
+  { en: 'Fresh Produce', hi: 'ताज़े उत्पाद', slug: 'fresh-produce', tile: 1 },
   { en: 'Fresh Vegetables', hi: 'ताज़ी सब्ज़ियाँ', slug: 'fresh-vegetables', tile: 2 },
-  { en: 'Fruit', hi: 'फल', slug: 'fresh-fruit', tile: 2 },
-  { en: 'Dairy & Eggs', hi: 'डेयरी और अंडे', slug: 'grocery-dairy', aliases: ['dairy'], tile: 5 },
-  { en: 'Grocery & Staples', hi: 'किराना और ज़रूरी सामान', slug: 'groceries', tile: 1 },
-  { en: 'Grains & Pulses', hi: 'अनाज और दालें', slug: 'grocery-grains', tile: 1 },
-  { en: 'Spices', hi: 'मसाले', slug: 'grocery-spices', tile: 12 },
-  { en: 'Beverages', hi: 'पेय', slug: 'grocery-beverages', tile: 9 },
-  { en: 'Cooking Oils', hi: 'खाने के तेल', slug: 'grocery-oils', tile: 1 },
-  { en: 'Packaged Food', hi: 'पैक किया हुआ भोजन', slug: 'food-products', tile: 7 },
-  { en: 'Household Essentials', hi: 'घरेलू सामान', slug: 'household-personal-care', tile: 6 },
-  { en: 'Personal Care', hi: 'व्यक्तिगत देखभाल', slug: 'personal-care', tile: 6 },
+  { en: 'Fruit', hi: 'फल', slug: 'fresh-fruit', tile: 3 },
+  { en: 'Dairy & Eggs', hi: 'डेयरी और अंडे', slug: 'grocery-dairy', aliases: ['dairy'], tile: 4 },
+  { en: 'Grocery & Staples', hi: 'किराना और ज़रूरी सामान', slug: 'groceries', tile: 5 },
+  { en: 'Grains & Pulses', hi: 'अनाज और दालें', slug: 'grocery-grains', tile: 6 },
+  { en: 'Spices', hi: 'मसाले', slug: 'grocery-spices', tile: 7 },
+  { en: 'Beverages', hi: 'पेय', slug: 'grocery-beverages', tile: 8 },
+  { en: 'Cooking Oils', hi: 'खाने के तेल', slug: 'grocery-oils', tile: 9 },
+  { en: 'Packaged Food', hi: 'पैक किया हुआ भोजन', slug: 'food-products', tile: 10 },
+  { en: 'Household Essentials', hi: 'घरेलू सामान', slug: 'household-personal-care', tile: 11 },
+  { en: 'Personal Care', hi: 'व्यक्तिगत देखभाल', slug: 'personal-care', tile: 12 },
 ];
 
 const farmCategories = [
