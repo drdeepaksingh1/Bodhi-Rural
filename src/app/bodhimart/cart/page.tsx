@@ -1,5 +1,7 @@
 "use client";
 
+import { buyerCartChanged } from "../cart-events";
+
 import { Copy } from '../language';
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -291,6 +293,7 @@ export default function BodhiMartCartPage() {
             : currentItem
         )
       );
+      window.dispatchEvent(new Event(buyerCartChanged));
     } catch (err: any) {
       console.error(err);
       setError(
@@ -320,6 +323,7 @@ export default function BodhiMartCartPage() {
           (currentItem) => currentItem.id !== item.id
         )
       );
+      window.dispatchEvent(new Event(buyerCartChanged));
     } catch (err: any) {
       console.error(err);
       setError(
