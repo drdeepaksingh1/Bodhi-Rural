@@ -13,10 +13,11 @@ export function ShopProductImage({ src }: { src: string }) {
     className={styles.productImage} onError={(event) => { event.currentTarget.hidden = true; }} />;
 }
 
-export default function ShopProductButton({ action, product, href }: {
+export default function ShopProductButton({ action, product, href, className }: {
   action: BuyerProductAction;
   product: { product_id: string; name: string };
   href: string;
+  className?: string;
 }) {
   const router = useRouter();
   const language = useBodhiMartLanguage();
@@ -26,7 +27,8 @@ export default function ShopProductButton({ action, product, href }: {
     : language === 'hi' ? product.name + ' कार्ट में जोड़ें' : 'Add ' + product.name + ' to cart';
 
   return (
-    <Link href={href} prefetch={false} aria-label={label} title={label} className={saving ? styles.saveProduct : styles.addProduct}
+    <Link href={href} prefetch={false} aria-label={label} title={label}
+      className={[(saving ? styles.saveProduct : styles.addProduct), className].filter(Boolean).join(' ')}
       onClick={(event) => {
         if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         try {

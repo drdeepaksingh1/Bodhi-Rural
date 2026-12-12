@@ -6,6 +6,7 @@ import Link from 'next/link';
 import ProductPhoto from './ProductPhoto';
 import ShopProductButton from './ShopProductButton';
 import { Copy, useBodhiMartLanguage } from './language';
+import styles from './restaurant-menus.module.css';
 
 export type RestaurantDish = {
   listing_id: string;
@@ -80,7 +81,7 @@ export default function RestaurantMenus({ dishes }: { dishes: RestaurantDish[] |
             className="!m-0 min-h-11 min-w-0 flex-1 !border-0 !bg-transparent !px-0" />
         </label>
         <label className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold">
-          <input type="checkbox" checked={availableOnly} onChange={(event) => setAvailableOnly(event.target.checked)} />
+          <input type="checkbox" className={styles.stockToggle} checked={availableOnly} onChange={(event) => setAvailableOnly(event.target.checked)} />
           <Copy en="In stock" hi="स्टॉक में" />
         </label>
       </div>
@@ -93,7 +94,7 @@ export default function RestaurantMenus({ dishes }: { dishes: RestaurantDish[] |
       {!menus.length && <p role="status" className="rounded-xl bg-green-50 p-4 text-sm">
         <Copy en="No dishes match these filters." hi="इन फ़िल्टर से कोई व्यंजन नहीं मिला।" />
       </p>}
-      <div className="grid gap-3">
+      <div className={styles.restaurantList}>
         {menus.map(([id, menu]) => {
           const first = menu[0];
           const inStock = menu.filter((dish) => dish.available);
@@ -101,36 +102,39 @@ export default function RestaurantMenus({ dishes }: { dishes: RestaurantDish[] |
           const visibleDishes = [...menu].sort((left, right) => Number(right.available) - Number(left.available) || left.name.localeCompare(right.name));
           return <details key={id} open={menus.length === 1 ? true : undefined} className="group overflow-hidden rounded-2xl border border-green-100">
             <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 bg-green-50 p-3 focus-visible:outline focus-visible:outline-green-800">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-green-800"><Store size={20} aria-hidden="true" /></span>
+              <span className={styles.restaurantIcon}><Store size={19} aria-hidden="true" /></span>
               <span className="min-w-0 flex-1">
                 <strong className="block break-words text-green-950">{first.restaurant_name}</strong>
                 <span className="text-xs text-slate-700">
-                  {menu.length} <Copy en={menu.length === 1 ? 'dish' : 'dishes'} hi="व्यंजन" />{' · '}
+                  {menu.length}{' '}<Copy en={menu.length === 1 ? 'dish' : 'dishes'} hi="व्यंजन" />{' · '}
                   {startingAt === null ? <Copy en="Currently unavailable" hi="अभी उपलब्ध नहीं" /> : <><Copy en="From" hi="शुरू" /> {money.format(startingAt)}</>}
                 </span>
               </span>
               <span className="shrink-0 text-xs font-bold text-green-800"><Copy en="Menu" hi="मेनू" /></span>
               <ChevronDown size={17} className="shrink-0 text-green-800 group-open:rotate-180" aria-hidden="true" />
             </summary>
-            <ul className="grid gap-x-5 divide-y divide-green-100 p-3 md:grid-cols-2 md:divide-y-0">
+            <ul className={styles.dishList}>
               {visibleDishes.map((dish) => {
                 const product = { name: dish.name, product_id: dish.product_code };
                 const href = '/bodhimart/products/' + encodeURIComponent(product.product_id) + '?from=' + encodeURIComponent(restaurantPath);
-                return <li key={dish.listing_id} className="flex min-w-0 items-start gap-3 py-3 md:border-b md:border-green-100">
-                  <Link href={href} prefetch={false} tabIndex={-1} aria-hidden="true" className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-green-50 text-green-800">
+                return <li key={dish.listing_id} className={styles.dish}>
+                  <Link href={href} prefetch={false} tabIndex={-1} aria-hidden="true" className={styles.dishPhoto}>
                     <Utensils size={20} aria-hidden="true" />
-                    {dish.image_url?.startsWith('https://') && <ProductPhoto src={dish.image_url} alt="" fill sizes="64px" className="object-cover" onError={(event) => { event.currentTarget.hidden = true; }} />}
+                    {dish.image_url?.startsWith('https://') && <ProductPhoto src={dish.image_url} alt="" fill sizes="(max-width: 520px) 64px, 84px" className="object-cover" onError={(event) => { event.currentTarget.hidden = true; }} />}
                   </Link>
-                  <div className="min-w-0 flex-1">
-                    <Link className="break-words font-bold text-green-950 hover:underline" href={href} prefetch={false}>{dish.name}</Link>
+                  <div className={styles.dishContent}>
+                    <Link className={styles.dishName} href={href} prefetch={false}>{dish.name}</Link>
                     {dish.description && <p className="mt-1 line-clamp-2 break-words text-xs text-slate-600">{dish.description}</p>}
-                    <div className="mt-1 flex flex-wrap gap-x-2 text-sm"><strong>{money.format(dish.price)}</strong>
-                      {dish.mrp != null && dish.mrp > dish.price && <del className="text-slate-600">{money.format(dish.mrp)}</del>}
-                      {!dish.available ? <span className="text-red-800"><Copy en="Out of stock" hi="स्टॉक में नहीं" /></span>
-                        : !dish.delivery_available && <span className="text-slate-700"><Copy en="Pickup only" hi="केवल पिकअप" /></span>}
+                    <div className={styles.dishFooter}>
+                      <div className={styles.priceGroup}>
+                        <strong>{money.format(dish.price)}</strong>
+                        {dish.mrp != null && dish.mrp > dish.price && <del className="text-slate-600">{money.format(dish.mrp)}</del>}
+                        {!dish.available ? <span className={styles.stockBadge}><Copy en="Out of stock" hi="स्टॉक में नहीं" /></span>
+                          : !dish.delivery_available && <span className={styles.pickupBadge}><Copy en="Pickup only" hi="केवल पिकअप" /></span>}
+                      </div>
+                      {dish.available && <ShopProductButton action="addToCart" href={href} product={product} className={styles.addAction} />}
                     </div>
                   </div>
-                  {dish.available && <ShopProductButton action="addToCart" href={href} product={product} />}
                 </li>;
               })}
             </ul>
