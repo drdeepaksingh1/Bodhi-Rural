@@ -14,7 +14,7 @@ type Attempt = {
   state: 'CREATING' | 'OPEN' | 'CLOSED' | 'PAID';
   link_id: string | null;
 };
-type PaymentLink = {
+export type PaymentLink = {
   id: string;
   reference_id: string;
   currency: string;
@@ -89,7 +89,7 @@ export async function claimAttempt(db: Database, orderId: string, buyerId: strin
   return (result?.id ? result : null) as Attempt | null;
 }
 
-async function razorpayRequest<T>(config: RazorpayConfig, path: string, body?: object): Promise<T> {
+export async function razorpayRequest<T>(config: RazorpayConfig, path: string, body?: object): Promise<T> {
   const credentials = Buffer.from(config.keyId + ':' + config.keySecret).toString('base64');
   const response = await fetch('https://api.razorpay.com/v1/' + path, {
     method: body ? 'POST' : 'GET',
@@ -101,6 +101,24 @@ async function razorpayRequest<T>(config: RazorpayConfig, path: string, body?: o
   });
   if (!response.ok) throw new Error('Razorpay returned HTTP ' + response.status);
   return await response.json() as T;
+}
+
+export async function verifyCapturedPayment(config: RazorpayConfig, paymentId: string, amount: number, providerOrder?: string) {
+  if (!paymentPattern.test(paymentId)) throw new Error('Unexpected payment reference');
+  const payment = await razorpayRequest<Payment>(config, 'payments/' + paymentId);
+  return payment.id === paymentId && (!providerOrder || payment.order_id === providerOrder) &&
+    payment.amount === amount && payment.currency === 'INR' &&
+    payment.captured && payment.status === 'captured' && payment.amount_refunded === 0;
+}
+
+export async function verifyCapturedLink(config: RazorpayConfig, link: PaymentLink, amount: number) {
+  const captured = link.payments?.filter((payment) => payment.status === 'captured') ?? [];
+  const [entry] = captured;
+  if (link.status !== 'paid' || link.amount_paid !== amount || captured.length !== 1 ||
+    entry.amount !== amount || !link.order_id || !await verifyCapturedPayment(config, entry.payment_id, amount, link.order_id)) {
+    throw new Error('Razorpay capture verification failed');
+  }
+  return entry.payment_id;
 }
 
 async function updateAttempt(
@@ -181,18 +199,8 @@ export async function reconcileAttempt(
   }
 
   if (link.status === 'paid' && link.amount_paid === attempt.amount_paise) {
-    const captured = link.payments?.filter((payment) => payment.status === 'captured') ?? [];
-    const [entry] = captured;
-    if (captured.length !== 1 || entry.amount !== attempt.amount_paise || !paymentPattern.test(entry.payment_id)) {
-      throw new Error('Razorpay did not return a matching captured payment');
-    }
-    const payment = await razorpayRequest<Payment>(config, 'payments/' + entry.payment_id);
-    if (payment.id !== entry.payment_id || !link.order_id || payment.order_id !== link.order_id
-      || payment.amount !== attempt.amount_paise || payment.currency !== 'INR'
-      || !payment.captured || payment.status !== 'captured' || payment.amount_refunded !== 0) {
-      throw new Error('Razorpay capture verification failed');
-    }
-    const paid = await updateAttempt(db, attempt, 'PAID', link.id, payment.id);
+    const paymentId = await verifyCapturedLink(config, link, attempt.amount_paise);
+    const paid = await updateAttempt(db, attempt, 'PAID', link.id, paymentId);
     if (paid?.state !== 'PAID') throw new Error('Verified capture requires order reconciliation');
     return { state: 'paid' };
   }

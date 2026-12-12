@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getRazorpayConfig, linkPattern, paymentDatabase, readAttempt, reconcileAttempt, uuidPattern, verifyRazorpayWebhook } from '../../../../../lib/bodhimart/razorpay';
+import { readAd, syncAdPayment } from '../../../../../lib/bodhimart/seller-ads';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -25,11 +26,17 @@ export async function POST(request: NextRequest) {
   }
 
   const link = event.payload?.payment_link?.entity;
-  if (!link?.reference_id || !uuidPattern.test(link.reference_id) || !link.id || !linkPattern.test(link.id)) {
+  if (!link?.reference_id || !link.id || !linkPattern.test(link.id)) {
     return NextResponse.json({ received: true });
   }
 
   try {
+    if (link.reference_id.startsWith('ad_') && uuidPattern.test(link.reference_id.slice(3))) {
+      const ad = await readAd(config, link.reference_id.slice(3));
+      if (ad) await syncAdPayment(config, ad, false, link.id);
+      return NextResponse.json({ received: true });
+    }
+    if (!uuidPattern.test(link.reference_id)) return NextResponse.json({ received: true });
     const db = paymentDatabase(config);
     const { data, error } = await db.from('bodhimart_razorpay_attempts').select('order_id')
       .eq('id', link.reference_id).eq('link_id', link.id).maybeSingle();

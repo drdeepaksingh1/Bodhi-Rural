@@ -45,6 +45,7 @@ export async function proxy(request: NextRequest) {
     '/db-test',
     '/bodhifarm',
     '/bodhimart/admin/sellers',
+    '/bodhimart/admin/seller-services',
   ];
 
   const isProtectedRoute = sellerWorkspace || protectedRoutes.some(
@@ -106,6 +107,7 @@ export const config = {
     '/bodhifarm/:path*',
     '/bodhimart/seller/:path*',
     '/bodhimart/admin/sellers/:path*',
+    '/bodhimart/admin/seller-services/:path*',
     '/login',
   ],
 };

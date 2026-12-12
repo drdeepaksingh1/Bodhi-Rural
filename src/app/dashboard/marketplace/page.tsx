@@ -52,6 +52,7 @@ async function getAuthorizedAdmin() {
 const modules = [
   { title: 'Orders', href: '/dashboard/marketplace/orders', description: 'Track orders, payments, and fulfilment.' },
   { title: 'Sellers', href: '/dashboard/marketplace/sellers', description: 'View seller profiles and account status.' },
+  { title: 'Seller services', href: '/bodhimart/admin/seller-services', description: 'Review ad campaigns, partner service requests and payout setup.' },
   { title: 'Partners', href: '/bodhimart/admin/delivery', description: 'Review delivery partners and assign orders.' },
   { title: 'Approval', href: '/dashboard/marketplace/applications', description: 'Review seller applications and verify business details.' },
   { title: 'Products', href: '/dashboard/marketplace/products', description: 'Review product listings, categories, and product approvals.' },
