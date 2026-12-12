@@ -613,7 +613,8 @@ export default function BodhiMartCheckoutPage() {
               <p role="status"><Copy en="Scheduled windows are temporarily unavailable." hi="तय समय की डिलीवरी अभी उपलब्ध नहीं है।" /></p>
             )}
 
-            <label className="block rounded-2xl bg-white p-4 text-sm font-semibold shadow-sm sm:p-5">Notes for seller (optional)
+            <label className="block rounded-2xl bg-white p-4 text-sm font-semibold shadow-sm sm:p-5">
+              <Copy en="Instructions for the seller or kitchen (optional)" hi="विक्रेता या रसोई के लिए निर्देश (वैकल्पिक)" />
               <textarea maxLength={500} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-2 w-full rounded-lg border px-3 py-3 font-normal" />
             </label>
           </section>

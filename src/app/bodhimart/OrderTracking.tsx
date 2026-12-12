@@ -6,30 +6,38 @@ const counts: Record<string, number> = {
   CONFIRMED: 1,
   ACCEPTED: 1,
   PROCESSING: 1,
-  PACKED: 1,
-  READY_FOR_DISPATCH: 1,
+  PACKED: 2,
+  READY: 2,
+  READY_FOR_DISPATCH: 2,
   READY_FOR_PICKUP: 2,
-  DISPATCHED: 2,
-  OUT_FOR_DELIVERY: 2,
-  DELIVERED: 3,
+  DISPATCHED: 3,
+  IN_TRANSIT: 3,
+  OUT_FOR_DELIVERY: 3,
+  DELIVERED: 4,
   PICKED_UP: 3,
-  COMPLETED: 3,
+  COMPLETED: 4,
 };
 
-export default function OrderTracking({ status, pickup, createdAt }: { status: string; pickup: boolean; createdAt: string }) {
-  const active = counts[status.toUpperCase()];
-  if (active === undefined) return null;
+export default function OrderTracking({ status, packageStatuses = [], pickup, createdAt }: {
+  status: string; packageStatuses?: string[]; pickup: boolean; createdAt: string;
+}) {
+  const parent = counts[status.toUpperCase()];
+  if (parent === undefined) return null;
+  const activePackages = packageStatuses.map((value) => counts[value.toUpperCase()]).filter((step) => step !== undefined);
+  const progress = activePackages.length ? Math.max(parent, Math.min(...activePackages, 3)) : parent;
+  const active = pickup ? Math.min(progress, 3) : progress;
   const stages = [
     { en: 'Order placed', hi: 'ऑर्डर हुआ' },
     { en: 'Preparing', hi: 'तैयारी जारी' },
-    pickup ? { en: 'Ready for pickup', hi: 'पिकअप के लिए तैयार' } : { en: 'On the way', hi: 'रास्ते में' },
+    pickup ? { en: 'Ready for pickup', hi: 'पिकअप के लिए तैयार' } : { en: 'Ready to collect', hi: 'ले जाने के लिए तैयार' },
+    ...(!pickup ? [{ en: 'On the way', hi: 'रास्ते में' }] : []),
     pickup ? { en: 'Picked up', hi: 'पिकअप हुआ' } : { en: 'Delivered', hi: 'डिलीवर हुआ' },
   ];
 
   return (
     <section id="tracking" className="scroll-mt-20 rounded-2xl border border-green-100 bg-[#f7faf5] p-4">
       <h2 className="font-bold text-green-900"><Copy en="Order tracking" hi="ऑर्डर ट्रैक करें" /></h2>
-      <ol className="mt-4 grid grid-cols-4 gap-1 text-center">
+      <ol className={'mt-4 grid gap-1 text-center ' + (pickup ? 'grid-cols-4' : 'grid-cols-5')}>
         {stages.map(({ en, hi }, index) => (
           <li key={en} aria-current={index === active ? 'step' : undefined}
             className={'min-w-0 break-words text-xs leading-tight ' + (index <= active ? 'font-semibold text-green-900' : 'text-gray-500')}>

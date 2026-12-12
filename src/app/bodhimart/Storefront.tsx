@@ -4,6 +4,7 @@ import { ArrowRight, CalendarDays, MapPin, ShieldCheck, Store, Zap } from 'lucid
 import { Copy } from './language';
 import StorefrontShelves from './StorefrontShelves';
 import BuyerSearch from './BuyerSearch';
+import RestaurantDirectory from './RestaurantDirectory';
 import { buyerDepartmentHref, type BuyerDepartment } from './buyer-layout-routes';
 import styles from './buyer-storefront.module.css';
 
@@ -16,7 +17,7 @@ const departments = [
 ] as const;
 
 const homeCategories = [
-  { en: 'Restaurants', hi: 'रेस्तराँ', slug: 'hotels-restaurants', tile: 0 },
+  { en: 'Restaurants', hi: 'रेस्तराँ', slug: 'hotels-restaurants', href: buyerDepartmentHref('food'), tile: 0 },
   { en: 'Groceries', hi: 'किराना', slug: 'groceries', tile: 1 },
   { en: 'Fresh Produce', hi: 'ताज़े उत्पाद', slug: 'fresh-produce', tile: 2 },
   { en: 'Seeds & Crop Care', hi: 'बीज और फसल देखभाल', slug: 'seeds', tile: 3 },
@@ -87,7 +88,7 @@ const services = [
 
 export default function Storefront({ active }: { active: BuyerDepartment | 'home' }) {
   const current = screen[active];
-  const browse = current.primary ? categoryHref(current.primary) : catalogue + '?availability=in_stock';
+  const browse = active === 'food' ? '#restaurants' : current.primary ? categoryHref(current.primary) : catalogue + '?availability=in_stock';
   const returnTo = active === 'home' ? '/bodhimart' : buyerDepartmentHref(active);
   const shelves = [{ ...shelfTitles[active], categorySlugs: current.catalog, href: browse }];
   if (active === 'home') {
@@ -131,7 +132,7 @@ export default function Storefront({ active }: { active: BuyerDepartment | 'home
           ))}
         </nav>
 
-        <BuyerSearch key={active} title={current.search} hindiTitle={current.searchHi} category={current.primary} />
+        {active !== 'food' && <BuyerSearch key={active} title={current.search} hindiTitle={current.searchHi} category={current.primary} />}
 
         {(active === 'home' || active === 'grocery') && categoryNavigation}
 
@@ -161,7 +162,7 @@ export default function Storefront({ active }: { active: BuyerDepartment | 'home
           ))}
         </ul>}
 
-        <StorefrontShelves shelves={shelves} returnTo={returnTo} />
+        {active === 'food' ? <RestaurantDirectory /> : <StorefrontShelves shelves={shelves} returnTo={returnTo} />}
 
         <nav aria-label="BodhiMart services" className={styles.servicesLinks}>
           <Link href="/bodhimart/business-enquiry"><Copy en="Bulk sourcing enquiries" hi="थोक खरीद पूछताछ" /></Link>
