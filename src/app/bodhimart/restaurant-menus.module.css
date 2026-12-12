@@ -52,7 +52,7 @@ input.stockToggle {
 
 .dishPhoto {
   position: relative;
-  width: 4rem;
+  width: 3.25rem;
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: .7rem;
@@ -119,7 +119,7 @@ input.stockToggle {
 .dish .addAction svg { width: 1.15rem; height: 1.15rem; stroke-width: 2.4; }
 
 @media (min-width: 521px) {
-  .dishPhoto { width: 5.25rem; }
+  .dishPhoto { width: 4.25rem; }
 }
 
 @media (min-width: 760px) {

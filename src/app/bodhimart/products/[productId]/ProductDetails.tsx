@@ -480,38 +480,38 @@ export default function ProductDetailsPage() {
           </section>
         ) : product ? (
           <>
-            <section className="grid overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm lg:grid-cols-[1.05fr_0.95fr]">
-              <div className="flex flex-col bg-[radial-gradient(circle_at_50%_40%,#fffdf5_0%,#f3f7ed_62%,#e7efe4_100%)]">
-                <div className="relative flex min-h-[340px] flex-1 items-center justify-center overflow-hidden p-6 sm:min-h-[480px] sm:p-10">
+            <section className="[display:grid] items-start overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+              <div className="min-w-0 p-3 sm:p-5">
+                <div className="relative flex h-[clamp(168px,48vw,272px)] items-center justify-center overflow-hidden rounded-2xl bg-[#f1f6ed]">
                   {selectedImageUrl ? (
                     <ProductPhoto
                       key={selectedImageUrl}
                       src={selectedImageUrl}
                       alt={product.name}
                       fill
-                      sizes="(max-width: 1024px) 100vw, 52vw"
+                      sizes="(max-width: 639px) calc(100vw - 56px), (max-width: 1023px) 70vw, 400px"
                       priority
-                      className="bg-white object-contain p-6"
+                      className="object-contain p-4"
                       onError={(event) => {
                         event.currentTarget.style.display = 'none';
                       }}
                     />
                   ) : (
-                    <div className="flex h-52 w-52 items-center justify-center rounded-[2.5rem] border border-white/80 bg-white/75 text-[104px] shadow-[0_20px_50px_rgba(28,72,45,0.13)]">
+                    <div className="flex size-28 items-center justify-center rounded-2xl border border-white/80 bg-white/75 text-5xl">
                       <span role="img" aria-label={`${product.name} product image`}>
                         {productPlaceholder(product)}
                       </span>
                     </div>
                   )}
                   {savingPercent > 0 && (
-                    <span className="absolute left-5 top-5 rounded-full bg-green-800 px-4 py-2 text-sm font-bold text-white shadow-sm">
+                    <span className="absolute left-3 top-3 rounded-full bg-green-800 px-3 py-1 text-xs font-bold text-white">
                       {savingPercent}% off
                     </span>
                   )}
                 </div>
 
                 {productImages.length > 1 && (
-                  <div className="flex flex-wrap items-center gap-3 border-t border-gray-100 bg-white p-4 sm:px-6" aria-label="Product photos">
+                  <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Product photos">
                   {productImages.map((url, index) => (
                     <button
                       key={`${url}-${index}`}
@@ -519,9 +519,9 @@ export default function ProductDetailsPage() {
                       onClick={() => setSelectedImageUrl(url)}
                       aria-label={`View product photo ${index + 1}`}
                       aria-pressed={selectedImageUrl === url}
-                      className={`relative h-20 w-20 overflow-hidden rounded-xl border-2 bg-gray-50 p-1 transition focus:outline-none focus:ring-2 focus:ring-green-700 ${selectedImageUrl === url ? 'border-green-700' : 'border-gray-200 hover:border-green-400'}`}
+                      className={`relative size-14 overflow-hidden rounded-lg border-2 bg-gray-50 transition focus:outline-none focus:ring-2 focus:ring-green-700 ${selectedImageUrl === url ? 'border-green-700' : 'border-gray-200 hover:border-green-400'}`}
                     >
-                      <ProductPhoto src={url} alt={`${product.name} photo ${index + 1}`} fill sizes="80px" className="object-contain p-1" />
+                      <ProductPhoto src={url} alt="" fill sizes="56px" className="object-contain p-1" />
                     </button>
                   ))}
                   <span className="self-center text-xs text-gray-500">{productImages.length} product photos</span>
@@ -529,7 +529,7 @@ export default function ProductDetailsPage() {
                 )}
               </div>
 
-              <div className="flex flex-col p-6 sm:p-9 lg:p-10">
+              <div className="flex min-w-0 flex-col p-4 sm:p-6 lg:p-7">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-800">
                     {categoryName}

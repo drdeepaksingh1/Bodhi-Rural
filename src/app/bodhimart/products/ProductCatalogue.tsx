@@ -865,17 +865,17 @@ export default function ProductCatalogue({ initialCatalogue, options }: {
                     className="overflow-hidden min-w-0 rounded-xl border border-gray-200 bg-white shadow-sm"
                   >
                     {/* Product image area */}
-                    <div className="group/image relative flex h-24 items-center sm:h-44 justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_38%,#fffdf5_0%,#f3f7ed_60%,#e8f0e5_100%)]">
+                    <div className="group/image relative flex h-20 items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_38%,#fffdf5_0%,#f3f7ed_60%,#e8f0e5_100%)] sm:h-32">
                       <div
                         aria-hidden="true"
                         className="absolute -right-8 -top-10 h-36 w-36 rounded-full bg-white/70 blur-2xl"
                       />
                       <div className="relative flex h-full w-full items-center justify-center p-2">
-                        <div className="flex h-20 w-20 items-center justify-center rounded-[2rem] border border-white/80 bg-white/75 shadow-[0_16px_38px_rgba(28,72,45,0.12)] transition duration-300 group-hover/image:scale-105">
+                        <div className="flex size-14 items-center justify-center rounded-2xl border border-white/80 bg-white/75 transition duration-300 group-hover/image:scale-105 sm:size-16">
                           <span
                             role="img"
                             aria-label={`${product.name} product image`}
-                            className="text-4xl drop-shadow-sm"
+                            className="text-3xl drop-shadow-sm"
                           >
                             {getProductPlaceholder(product, categoryName)}
                           </span>

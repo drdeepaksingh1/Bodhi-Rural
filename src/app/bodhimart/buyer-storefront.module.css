@@ -144,6 +144,7 @@
   background: linear-gradient(90deg, #062b16 0%, #063a1bed 28%, #063a1b30 69%, transparent 100%);
 }
 .heroImage { z-index: -2; object-fit: cover; object-position: center; }
+.hero[data-banner='home'] .heroImage { object-position: right center; }
 .heroCopy { width: min(63%, 590px); }
 .hero h2 {
   margin: 0;
@@ -241,7 +242,7 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  aspect-ratio: 1.23;
+  height: clamp(58px, 13vw, 138px);
   border-radius: clamp(7px, 1.6vw, 14px);
   background: #f5f4e8;
   color: #528058;
