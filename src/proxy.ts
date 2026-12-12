@@ -1,7 +1,11 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { usesSellerWorkspace } from './app/bodhimart/seller/workspace-routes';
 
 export async function proxy(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+  const sellerWorkspace = usesSellerWorkspace(pathname);
+  if (pathname.startsWith('/bodhimart/seller/') && !sellerWorkspace) return NextResponse.next({ request });
   let response = NextResponse.next({
     request,
   });
@@ -36,20 +40,14 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const pathname = request.nextUrl.pathname;
-
   const protectedRoutes = [
     '/dashboard',
     '/db-test',
     '/bodhifarm',
-    '/bodhimart/seller/dashboard',
-    '/bodhimart/seller/products',
-    '/bodhimart/seller/inventory',
-    '/bodhimart/seller/orders',
     '/bodhimart/admin/sellers',
   ];
 
-  const isProtectedRoute = protectedRoutes.some(
+  const isProtectedRoute = sellerWorkspace || protectedRoutes.some(
     (route) =>
       pathname === route ||
       pathname.startsWith(`${route}/`)
@@ -59,7 +57,13 @@ export async function proxy(request: NextRequest) {
     const loginUrl = request.nextUrl.clone();
 
     loginUrl.pathname = '/login';
-    loginUrl.searchParams.set('redirect', pathname);
+    if (sellerWorkspace) {
+      loginUrl.search = '';
+      loginUrl.searchParams.set('account', 'seller');
+      loginUrl.searchParams.set('redirect', pathname + request.nextUrl.search);
+    } else {
+      loginUrl.searchParams.set('redirect', pathname);
+    }
 
     return NextResponse.redirect(loginUrl);
   }
@@ -100,10 +104,7 @@ export const config = {
     '/dashboard/:path*',
     '/db-test/:path*',
     '/bodhifarm/:path*',
-    '/bodhimart/seller/dashboard/:path*',
-    '/bodhimart/seller/products/:path*',
-    '/bodhimart/seller/inventory/:path*',
-    '/bodhimart/seller/orders/:path*',
+    '/bodhimart/seller/:path*',
     '/bodhimart/admin/sellers/:path*',
     '/login',
   ],

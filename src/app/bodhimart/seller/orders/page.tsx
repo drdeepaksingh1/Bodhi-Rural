@@ -1,9 +1,11 @@
 'use client';
 
 import { Copy } from '../../language';
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { createClient } from '../../../../lib/supabase/client';
+import { sellerOrderStage, sellerStageParam, sellerStages, type SellerStage } from '../seller-order-stages';
 
 type Seller = { id: string; shop_name: string; status: string };
 type SellerOrder = {
@@ -13,7 +15,6 @@ type SellerOrder = {
   status: string;
   subtotal: number | null;
   seller_amount: number | null;
-  razorpay_collection_state: 'OPEN' | 'PAID' | null;
   created_at: string;
 };
 type MarketplaceOrder = {
@@ -24,11 +25,8 @@ type MarketplaceOrder = {
   payment_method: string;
   delivery_method: string;
   customer_notes: string | null;
-  total_amount: number;
-  created_at: string;
+  razorpay_collection_state: 'OPEN' | 'PAID' | null;
 };
-type CollectionState = 'OPEN' | 'PAID';
-type SellerPayment = { order_id: string; collection_state: CollectionState };
 type DeliveryWindow = { order_id: string; delivery_window_start: string; delivery_window_end: string };
 type OrderItem = {
   order_id: string;
@@ -47,18 +45,26 @@ const readable = (value: string | null | undefined) =>
   (value || '—').replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 export default function SellerOrdersPage() {
+  return <Suspense fallback={<main className="seller-main" role="status"><Copy en="Loading orders…" hi="ऑर्डर लोड हो रहे हैं…" /></main>}><SellerOrderRoute /></Suspense>;
+}
+
+function SellerOrderRoute() {
+  const params = useSearchParams();
+  const search = params.get('search') ?? '';
+  return <SellerOrderQueue key={search} initialSearch={search} stage={sellerStageParam(params.get('stage'))} />;
+}
+
+function SellerOrderQueue({ initialSearch, stage }: { initialSearch: string; stage: SellerStage }) {
   const [seller, setSeller] = useState<Seller | null>(null);
   const [orders, setOrders] = useState<SellerOrder[]>([]);
   const [marketOrders, setMarketOrders] = useState<Record<string, MarketplaceOrder>>({});
-  const [paymentStatusAvailable, setPaymentStatusAvailable] = useState(false);
-  const [payments, setPayments] = useState<Record<string, CollectionState>>({});
   const [windows, setWindows] = useState<Record<string, DeliveryWindow>>({});
   const [itemsByOrder, setItemsByOrder] = useState<Record<string, OrderItem[]>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [needsLogin, setNeedsLogin] = useState(false);
   const [filter, setFilter] = useState('ALL');
-        const [search, setSearch] = useState(() => typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('search') || '');
+  const [search, setSearch] = useState(initialSearch);
   const [updatingOrderId, setUpdatingOrderId] = useState('');
   const [actionMessage, setActionMessage] = useState('');
 
@@ -110,22 +116,17 @@ export default function SellerOrdersPage() {
       if (ids.length === 0) {
         setMarketOrders({});
         setItemsByOrder({});
-        setPayments({});
         return;
       }
 
-      const [marketResult, itemResult, windowResult, paymentResult] = await Promise.all([
-        supabase
-          .from('marketplace_orders')
-          .select('id, order_number, order_status, payment_status, payment_method, delivery_method, customer_notes, total_amount, created_at')
-          .in('id', ids),
+      const [marketResult, itemResult, windowResult] = await Promise.all([
+        supabase.rpc('bodhimart_seller_order_context', { p_orders: ids }),
         supabase
           .from('marketplace_order_items')
           .select('order_id, product_name_snapshot, sku_snapshot, unit, quantity, unit_price, line_total')
           .eq('seller_id', sellerData.id)
           .in('order_id', ids),
         supabase.rpc('bodhimart_seller_delivery_windows', { p_orders: ids }),
-        supabase.rpc('bodhimart_seller_razorpay_statuses', { p_orders: ids }),
       ]);
       if (marketResult.error) throw marketResult.error;
       if (itemResult.error) throw itemResult.error;
@@ -138,8 +139,6 @@ export default function SellerOrdersPage() {
         itemMap[row.order_id].push(row);
       }
       setWindows(Object.fromEntries(((windowResult.data ?? []) as DeliveryWindow[]).map((window) => [window.order_id, window])));
-      setPaymentStatusAvailable(!paymentResult.error);
-      setPayments(Object.fromEntries(((paymentResult.data ?? []) as SellerPayment[]).map((row) => [row.order_id, row.collection_state])));
       setMarketOrders(marketMap);
       setItemsByOrder(itemMap);
     } catch (cause) {
@@ -271,10 +270,11 @@ export default function SellerOrdersPage() {
     }
   }
 
-const statuses = useMemo(() => orders.map((order) => order.status).filter((status, index, all) => all.indexOf(status) === index).sort(), [orders]);
+  const statuses = useMemo(() => orders.map((order) => order.status).filter((status, index, all) => all.indexOf(status) === index).sort(), [orders]);
+  const stages = useMemo(() => orders.map((order) => sellerOrderStage(order.status, marketOrders[order.order_id]?.order_status)), [orders, marketOrders]);
   const filteredOrders = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return orders.filter((order) => {
+    return orders.filter((order, index) => {
       const market = marketOrders[order.order_id];
       const matchesStatus = filter === 'ALL' || order.status === filter;
       const itemText = (itemsByOrder[order.order_id] || [])
@@ -284,11 +284,11 @@ const statuses = useMemo(() => orders.map((order) => order.status).filter((statu
       const matchesSearch = !term
         || (order.seller_order_number || '').toLowerCase().includes(term)
         || (market?.order_number || '').toLowerCase().includes(term)
-                        || itemText.includes(term)
+        || itemText.includes(term)
         || order.id.toLowerCase().includes(term);
-      return matchesStatus && matchesSearch;
+      return matchesStatus && matchesSearch && (stage === 'all' || stages[index] === stage);
     });
-  }, [orders, marketOrders, itemsByOrder, filter, search]);
+  }, [orders, marketOrders, itemsByOrder, filter, search, stage, stages]);
 
   return (
     <main className="orders-page">
@@ -314,6 +314,19 @@ const statuses = useMemo(() => orders.map((order) => order.status).filter((statu
         </header>
 
         {actionMessage && <p className="action-message" role="status">{actionMessage}</p>}
+
+        {!error && !loading && <nav aria-label="Fulfilment stages" className="mb-4 flex flex-wrap gap-2">
+          {sellerStages.map(({ id, en, hi }) => {
+            const query = new URLSearchParams();
+            if (id !== 'all') query.set('stage', id);
+            if (search.trim()) query.set('search', search.trim());
+            const href = '/bodhimart/seller/orders' + (query.size ? '?' + query : '');
+            return <Link key={id} href={href} scroll={false} aria-current={stage === id ? 'page' : undefined}
+              className={'rounded-lg border px-3 py-2 text-sm font-semibold ' + (stage === id ? 'border-green-700 bg-green-50 text-green-900' : 'border-green-100 bg-white')}>
+              <Copy en={en} hi={hi} /> <span className="ml-1">{id === 'all' ? orders.length : stages.filter((value) => value === id).length}</span>
+            </Link>;
+          })}
+        </nav>}
 
         {error ? (
           <section className="message-card" role="alert">
@@ -360,7 +373,7 @@ const statuses = useMemo(() => orders.map((order) => order.status).filter((statu
             {filteredOrders.length === 0 ? (
               <section className="message-card">
                 <h2><Copy en="No matching orders" hi="कोई मिलता-जुलता ऑर्डर नहीं मिला" /></h2>
-                <p>Try a different search or status filter.</p>
+            <p>Try a different search or fulfilment stage.</p>
               </section>
 
             ) : (
@@ -440,16 +453,16 @@ const statuses = useMemo(() => orders.map((order) => order.status).filter((statu
                             </button>
                           )}
                           <span className="muted">
-                            {payments[order.order_id] === 'PAID' ? (
+                            {market?.payment_status === 'PAID' && market.razorpay_collection_state === 'PAID' ? (
                               <Copy en="Paid through Razorpay" hi="रेज़रपे से भुगतान हो गया" />
-                            ) : payments[order.order_id] === 'OPEN' ? (
+                            ) : market?.razorpay_collection_state === 'OPEN' ? (
                               <Copy en="Razorpay payment pending. Wait for confirmation before collecting." hi="रेज़रपे भुगतान लंबित है। भुगतान लेने से पहले पुष्टि की प्रतीक्षा करें।" />
                             ) : market?.payment_status === 'PAID' ? (
                               <Copy en="Payment confirmed" hi="भुगतान की पुष्टि हो गई" />
-                            ) : !paymentStatusAvailable ? (
-                              <Copy en="Check payment status with BodhiMart" hi="बोधिमार्ट से भुगतान की स्थिति जाँचें" />
-                            ) : market?.payment_method ? (
+                            ) : market?.payment_method && market.payment_status === 'PENDING' ? (
                               <>Payment: {readable(market.payment_status)} · {market.payment_method === 'PAY_AT_PICKUP' ? 'collect at pickup' : 'collect on delivery'}</>
+                            ) : market?.payment_status && market.payment_status !== 'PENDING' ? (
+                              <>{readable(market.payment_status)}</>
                             ) : (
                               <Copy en="Check payment status with BodhiMart" hi="बोधिमार्ट से भुगतान की स्थिति जाँचें" />
                             )}
@@ -461,7 +474,6 @@ const statuses = useMemo(() => orders.map((order) => order.status).filter((statu
                         <div><span><Copy en="Fulfilment" hi="ऑर्डर पूरा करने का तरीका" /></span><strong>{readable(market?.delivery_method)}</strong></div>
                         <div><span><Copy en="Items subtotal" hi="सामान का उप-योग" /></span><strong>{money(order.subtotal)}</strong></div>
                         <div><span><Copy en="Seller amount" hi="विक्रेता की राशि" /></span><strong>{money(order.seller_amount)}</strong></div>
-                        <div><span><Copy en="Order total" hi="ऑर्डर का कुल" /></span><strong>{money(market?.total_amount)}</strong></div>
                       </div>
 
                       <div className="items">

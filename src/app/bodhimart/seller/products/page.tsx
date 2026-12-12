@@ -55,6 +55,13 @@ export default function SellerProductsPage() {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
 
+  useEffect(() => {
+    const status = new URLSearchParams(window.location.search).get('status');
+    // A dashboard shortcut selects the initial listing filter.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (status && ['ACTIVE', 'INACTIVE', 'DRAFT'].includes(status)) setStatusFilter(status);
+  }, []);
+
   const loadProducts = useCallback(async () => {
 
     try {
@@ -324,6 +331,7 @@ export default function SellerProductsPage() {
               >
                 + Add Product
               </Link>
+              <a href="/bodhimart/seller/reports/download?type=listings" className="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-green-900">Download listings CSV</a>
             </div>
           </div>
         </div>
