@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { ArrowUpRight, BarChart3, Bell, CircleHelp, FileDown, LayoutDashboard, Package, Search, ShoppingBag, Store, Tags, Truck, Wallet } from 'lucide-react';
+import { ArrowUpRight, Banknote, BarChart3, Bell, CircleHelp, FileDown, Handshake, LayoutDashboard, Megaphone, MessageSquare, Package, Search, ShoppingBag, Store, Tags, Truck, Wallet } from 'lucide-react';
 import { BuyerLanguageSwitch, Copy, useBodhiMartLanguage } from '../language';
 import { usesSellerWorkspace } from './workspace-routes';
 import './seller-workspace.css';
@@ -18,6 +18,10 @@ const tools = [
   { path: 'insights', en: 'Insights', hi: 'व्यापार की जानकारी', Icon: BarChart3, terms: 'growth traffic wishlists ratings' },
   { path: 'reports', en: 'Reports', hi: 'रिपोर्ट', Icon: FileDown, terms: 'export download csv sales stock orders' },
   { path: 'promotions', en: 'Promotions', hi: 'प्रचार', Icon: Tags, terms: 'discount offers marketing share' },
+  { path: 'ads', en: 'Paid ads', hi: 'सशुल्क विज्ञापन', Icon: Megaphone, terms: 'advertising campaign sponsored listings' },
+  { path: 'chat', en: 'Buyer chat', hi: 'खरीदार चैट', Icon: MessageSquare, terms: 'messages customer conversation' },
+  { path: 'partners', en: 'Partner services', hi: 'साझेदार सेवाएँ', Icon: Handshake, terms: 'catalogue logistics accounting training requests' },
+  { path: 'payouts', en: 'Seller payouts', hi: 'विक्रेता पेआउट', Icon: Banknote, terms: 'bank transfer settlement automatic' },
   { path: 'shop', en: 'My Shop', hi: 'मेरी दुकान', Icon: Store, terms: 'profile account shop address' },
   { path: 'notifications', en: 'Notifications', hi: 'सूचनाएँ', Icon: Bell, terms: 'alerts updates' },
   { path: 'help', en: 'Seller Support', hi: 'विक्रेता सहायता', Icon: CircleHelp, terms: 'support help returns seller partner service' },

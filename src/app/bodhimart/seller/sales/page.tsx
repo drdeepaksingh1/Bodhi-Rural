@@ -25,6 +25,7 @@ export default async function SellerPaymentsPage({ searchParams }: { searchParam
             {days === 1 ? 'Today' : 'Last ' + days + ' days'}
           </Link>)}
           <a className="seller-contact" href={'/bodhimart/seller/reports/download?type=payments&days=' + period}>Download payment CSV</a>
+          <Link href="/bodhimart/seller/payouts" className="rounded-lg border border-green-700 px-3 py-2 text-sm font-semibold text-green-800">Seller payouts</Link>
         </div>
       </header>
       <div className="grid gap-3 sm:grid-cols-2">
