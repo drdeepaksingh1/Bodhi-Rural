@@ -3,12 +3,15 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { ArrowUpRight, Banknote, BarChart3, Bell, CircleHelp, FileDown, Handshake, LayoutDashboard, Megaphone, MessageSquare, Package, Search, ShoppingBag, Store, Tags, Truck, Wallet } from 'lucide-react';
+import { ArrowUpRight, Banknote, BarChart3, Bell, CircleHelp, CircleUserRound, FileDown, Handshake, LayoutDashboard, LogOut, Megaphone, MessageSquare, Package, Search, ShoppingBag, Store, Tags, Truck, Wallet } from 'lucide-react';
+import { createClient } from '../../../lib/supabase/client';
 import { BuyerLanguageSwitch, Copy, useBodhiMartLanguage } from '../language';
 import { usesSellerWorkspace } from './workspace-routes';
 import './seller-workspace.css';
 
 const prefix = '/bodhimart/seller/';
+const profile = prefix + 'shop';
+const headerAction = 'inline-flex min-h-10 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-semibold text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white';
 const tools = [
   { path: 'dashboard', en: 'Overview', hi: 'अवलोकन', Icon: LayoutDashboard, terms: 'home dashboard' },
   { path: 'products', en: 'Listings', hi: 'लिस्टिंग', Icon: Package, terms: 'products catalogue sku price' },
@@ -22,7 +25,7 @@ const tools = [
   { path: 'chat', en: 'Buyer chat', hi: 'खरीदार चैट', Icon: MessageSquare, terms: 'messages customer conversation' },
   { path: 'partners', en: 'Partner services', hi: 'साझेदार सेवाएँ', Icon: Handshake, terms: 'catalogue logistics accounting training requests' },
   { path: 'payouts', en: 'Seller payouts', hi: 'विक्रेता पेआउट', Icon: Banknote, terms: 'bank transfer settlement automatic' },
-  { path: 'shop', en: 'My Shop', hi: 'मेरी दुकान', Icon: Store, terms: 'profile account shop address' },
+  { path: 'shop', en: 'Seller Profile', hi: 'विक्रेता प्रोफ़ाइल', Icon: CircleUserRound, terms: 'my shop account contact address दुकान' },
   { path: 'notifications', en: 'Notifications', hi: 'सूचनाएँ', Icon: Bell, terms: 'alerts updates' },
   { path: 'help', en: 'Seller Support', hi: 'विक्रेता सहायता', Icon: CircleHelp, terms: 'support help returns seller partner service' },
 ];
@@ -54,6 +57,19 @@ export function SellerToolSearch() {
 
 export default function SellerShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const [signOutState, setSignOutState] = useState<'idle' | 'pending' | 'failed'>('idle');
+
+  async function signOut() {
+    setSignOutState('pending');
+    try {
+      const { error } = await createClient().auth.signOut({ scope: 'local' });
+      if (error) throw error;
+      window.location.replace('/login?account=seller');
+    } catch {
+      setSignOutState('failed');
+    }
+  }
+
   if (!usesSellerWorkspace(pathname)) return children;
 
   return (
@@ -62,12 +78,24 @@ export default function SellerShell({ children }: { children: ReactNode }) {
         <Link href={prefix + 'dashboard'} className="flex items-center gap-2 font-bold text-white">
           <Store size={20} aria-hidden="true" /> BodhiMart <Copy en="Seller" hi="विक्रेता" />
         </Link>
-        <div className="flex items-center gap-3">
-          <Link href="/bodhimart" className="inline-flex items-center gap-1 text-xs font-semibold text-white hover:underline">
+        <div className="order-2 flex w-full flex-wrap items-center gap-x-1 sm:order-none sm:ml-auto sm:w-auto">
+          <Link href="/bodhimart" className={headerAction}>
             <Copy en="Marketplace" hi="मार्केटप्लेस" /><ArrowUpRight size={14} aria-hidden="true" />
           </Link>
+          <Link href={profile} aria-current={pathname === profile ? 'page' : undefined} className={headerAction + ' aria-[current=page]:bg-white/15'}>
+            <CircleUserRound size={16} aria-hidden="true" /><Copy en="Seller Profile" hi="विक्रेता प्रोफ़ाइल" />
+          </Link>
+          <button type="button" onClick={signOut} disabled={signOutState === 'pending'} className={headerAction + ' disabled:opacity-75'}>
+            <LogOut size={16} aria-hidden="true" />
+            {signOutState === 'pending' ? <Copy en="Signing out…" hi="लॉग आउट हो रहा है…" /> : <Copy en="Sign out" hi="लॉग आउट" />}
+          </button>
+        </div>
+        <div className="order-1 sm:order-none">
           <BuyerLanguageSwitch compact />
         </div>
+        {signOutState === 'failed' && <p role="alert" className="order-last m-0 basis-full text-sm text-red-100">
+          <Copy en="Couldn’t sign out. Please try again." hi="लॉग आउट नहीं हो सका। कृपया फिर से कोशिश करें।" />
+        </p>}
       </header>
       <div className="seller-workspace-grid">
         <nav aria-label="Seller workspace" className="seller-sidebar">
