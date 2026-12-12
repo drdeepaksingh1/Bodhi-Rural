@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Bell, Building2, ChevronDown, CircleHelp, Grid2X2, Heart, House, List, LogIn, MapPin, Package, Search, ShoppingCart, Sprout, UserRound } from 'lucide-react';
 import { BuyerLanguageSwitch, Copy, useBodhiMartLanguage } from './language';
-import { usesBuyerLayout } from './buyer-layout-routes';
+import { isBuyerStorefront, usesBuyerLayout } from './buyer-layout-routes';
 import { createClient } from '../../lib/supabase/client';
 import { buyerCartChanged } from './cart-events';
 
@@ -153,11 +153,11 @@ export function ShopNavigation({ children }: { children: React.ReactNode }) {
   if (!usesBuyerLayout(pathname)) return children;
   const compact = pathname.startsWith('/bodhimart/checkout');
   const active = items.find(({ href }) => pathname === href || (href !== '/bodhimart' && pathname.startsWith(href + '/')))
-    ?? (pathname.startsWith('/bodhimart/products') ? items[1] : compact ? items[2] : items[4]);
+    ?? (isBuyerStorefront(pathname) ? items[0] : pathname.startsWith('/bodhimart/products') ? items[1] : compact ? items[2] : items[4]);
 
   return (
     <div className="pb-20 print:pb-0">
-      <BuyerHeader key={pathname} showSearch={pathname !== '/bodhimart' && pathname !== '/bodhimart/categories' && !pathname.startsWith('/bodhimart/products')} />
+      <BuyerHeader key={pathname} showSearch={!isBuyerStorefront(pathname) && pathname !== '/bodhimart/categories' && !pathname.startsWith('/bodhimart/products')} />
       {children}
       <nav aria-label="BodhiMart" className="fixed inset-x-0 bottom-0 z-30 border-t border-[#dce8dd] bg-white px-2 pt-1 shadow-lg pb-[max(0.25rem,env(safe-area-inset-bottom))] print:hidden">
         <div className="mx-auto flex max-w-[1140px] gap-1">

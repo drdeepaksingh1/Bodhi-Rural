@@ -6,6 +6,7 @@ import { Share2 } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import ProductRating from '../../ProductRating';
+import { isBuyerStorefront } from '../../buyer-layout-routes';
 import { queueBuyerProductAction, takeBuyerProductAction, type BuyerProductAction } from '../../product-action';
 import { createClient } from '../../../../lib/supabase/client';
 
@@ -79,7 +80,7 @@ export default function ProductDetailsPage() {
       const destination = new URL(returnTo, window.location.origin);
       if (
         destination.origin === window.location.origin &&
-        (destination.pathname === '/bodhimart/products' || destination.pathname === '/bodhimart')
+        (destination.pathname === '/bodhimart/products' || isBuyerStorefront(destination.pathname))
       ) {
         // The URL restores the shopper's last catalogue filters on initial load.
         // eslint-disable-next-line react-hooks/set-state-in-effect
