@@ -1,6 +1,7 @@
 'use client';
 
 import { Heart, Plus } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useBodhiMartLanguage } from './language';
 import ProductPhoto from './ProductPhoto';
@@ -25,16 +26,18 @@ export default function ShopProductButton({ action, product, href }: {
     : language === 'hi' ? product.name + ' कार्ट में जोड़ें' : 'Add ' + product.name + ' to cart';
 
   return (
-    <button type="button" aria-label={label} title={label} className={saving ? styles.saveProduct : styles.addProduct}
-      onClick={() => {
+    <Link href={href} prefetch={false} aria-label={label} title={label} className={saving ? styles.saveProduct : styles.addProduct}
+      onClick={(event) => {
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         try {
           queueBuyerProductAction(product.product_id, action);
+          event.preventDefault();
           router.push(href + '&resume=1');
         } catch {
-          router.push(href);
+          // If storage is unavailable, the product page can still open.
         }
       }}>
       {saving ? <Heart aria-hidden="true" /> : <Plus aria-hidden="true" />}
-    </button>
+    </Link>
   );
 }

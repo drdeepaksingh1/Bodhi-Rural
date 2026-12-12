@@ -236,7 +236,7 @@
   background: #fff;
 }
 .productArt { position: relative; }
-.productArt a {
+.productArt > a:first-child {
   position: relative;
   display: grid;
   place-items: center;

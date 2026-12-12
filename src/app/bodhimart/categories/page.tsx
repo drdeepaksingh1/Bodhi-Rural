@@ -3,21 +3,22 @@ import { ChevronRight, Grid2X2, ShoppingBasket, Sprout, Utensils } from 'lucide-
 import BuyerSearch from '../BuyerSearch';
 import { Copy } from '../language';
 import { readPublicCatalogue } from '../public-catalogue';
+import { buyerDepartmentHref } from '../buyer-layout-routes';
 
 const departments = [
   { id: 'food', en: 'Food / Restaurants', hi: 'भोजन / रेस्तराँ', Icon: Utensils, roots: ['hotels-restaurants', 'food-products'] },
   { id: 'grocery', en: 'Quick Grocery', hi: 'त्वरित किराना', Icon: ShoppingBasket, roots: ['groceries', 'fresh-produce', 'household-personal-care'] },
   { id: 'farm', en: 'Farm Inputs', hi: 'कृषि सामग्री', Icon: Sprout, roots: ['seeds', 'equipment', 'feed', 'poultry', 'livestock', 'dairy', 'fisheries'] },
-];
+] as const;
 
 export default async function CategoriesPage() {
   const catalogue = await readPublicCatalogue();
   const roots = (catalogue?.categories ?? []).filter((item) => !item.parent_id);
   const shortcuts = departments.map((department) => ({
     ...department,
-    items: roots.filter(({ slug }) => department.roots.includes(slug)),
+    items: roots.filter(({ slug }) => department.roots.some((root) => root === slug)),
   }));
-  const other = roots.filter(({ slug }) => !departments.some((department) => department.roots.includes(slug)));
+  const other = roots.filter(({ slug }) => !departments.some((department) => department.roots.some((root) => root === slug)));
 
   return (
     <main className="mx-auto max-w-[1140px] space-y-4 px-3 py-4 text-[#172016] sm:px-6">
@@ -31,7 +32,7 @@ export default async function CategoriesPage() {
       {shortcuts.map(({ id, en, hi, Icon, items }) => (
         <section key={id} className="overflow-hidden rounded-2xl border border-[#dce9d8]">
           <h2 className="bg-[#eaf5e5] font-extrabold text-[#064619]">
-            <Link className="flex min-h-12 items-center gap-2 px-3 py-2" href={'/bodhimart?department=' + id}>
+            <Link className="flex min-h-12 items-center gap-2 px-3 py-2" href={buyerDepartmentHref(id)}>
               <Icon size={21} aria-hidden="true" /><Copy en={en} hi={hi} /><ChevronRight className="ml-auto" size={16} aria-hidden="true" />
             </Link>
           </h2>
