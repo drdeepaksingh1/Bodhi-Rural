@@ -1,5 +1,6 @@
 const buyerRoots = [
   '/bodhimart/products',
+  '/bodhimart/categories',
   '/bodhimart/cart',
   '/bodhimart/orders',
   '/bodhimart/account',

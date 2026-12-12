@@ -6,6 +6,7 @@ import { Share2 } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import ProductRating from '../../ProductRating';
+import { queueBuyerProductAction, takeBuyerProductAction, type BuyerProductAction } from '../../product-action';
 import { createClient } from '../../../../lib/supabase/client';
 
 
@@ -30,12 +31,6 @@ type Product = {
   maximum_order_quantity: number | null;
   delivery_available: boolean;
   status: string;
-};
-
-type PendingProductAction = {
-  productId: string;
-  action: 'addToCart' | 'saveToWishlist';
-  createdAt: number;
 };
 
 function productPlaceholder(product: Product) {
@@ -103,32 +98,35 @@ export default function ProductDetailsPage() {
       setError('');
 
       try {
-        const { data: productData, error: productError } = await supabase
-          .from('marketplace_public_products')
-          .select('id, product_id, sku, category_id, name, slug, image_url, image_gallery, external_url, description, brand, unit, weight, mrp, selling_price, tax_percent, minimum_order_quantity, maximum_order_quantity, delivery_available, status')
-          .eq('product_id', productId)
-          .eq('status', 'ACTIVE')
-          .maybeSingle();
+        const [{ data: productData, error: productError }, { data: authData }] = await Promise.all([
+          supabase
+            .from('marketplace_public_products')
+            .select('id, product_id, sku, category_id, name, slug, image_url, image_gallery, external_url, description, brand, unit, weight, mrp, selling_price, tax_percent, minimum_order_quantity, maximum_order_quantity, delivery_available, status')
+            .eq('product_id', productId)
+            .eq('status', 'ACTIVE')
+            .maybeSingle(),
+          supabase.auth.getUser(),
+        ]);
 
         if (productError) throw productError;
         if (!productData) {
           throw new Error('This product is not available in the public catalogue.');
         }
 
-        let alternatives: Product[] = [];
-        try {
-          const { data: alternativeProducts, error: alternativesError } = await supabase
-            .from('marketplace_public_products')
-            .select('id, product_id, sku, category_id, name, slug, image_url, image_gallery, description, brand, unit, weight, mrp, selling_price, tax_percent, minimum_order_quantity, maximum_order_quantity, delivery_available, status')
-            .eq('status', 'ACTIVE')
-            .neq('id', productData.id)
-            .order('created_at', { ascending: false })
-            .limit(30);
+        const loadAlternatives = async (categoryId: string, currentId: string) => {
+          try {
+            const { data: alternativeProducts, error: alternativesError } = await supabase
+              .from('marketplace_public_products')
+              .select('id, product_id, sku, category_id, name, slug, image_url, image_gallery, description, brand, unit, weight, mrp, selling_price, tax_percent, minimum_order_quantity, maximum_order_quantity, delivery_available, status')
+              .eq('status', 'ACTIVE')
+              .eq('category_id', categoryId)
+              .neq('id', currentId)
+              .order('created_at', { ascending: false })
+              .limit(30);
+            if (alternativesError) throw alternativesError;
 
-          if (alternativesError) throw alternativesError;
-
-          const alternativeRows = (alternativeProducts || []) as Product[];
-          if (alternativeRows.length > 0) {
+            const alternativeRows = (alternativeProducts || []) as Product[];
+            if (!alternativeRows.length) return;
             const { data: alternativeInventory, error: alternativeInventoryError } = await supabase
               .from('marketplace_public_inventory')
               .select('product_id, available_quantity')
@@ -143,15 +141,14 @@ export default function ProductDetailsPage() {
               ])
             );
 
-            alternatives = alternativeRows
-              .filter((item) => productData.category_id && item.category_id === productData.category_id && (stockByProduct.get(item.id) || 0) > 0)
-              .slice(0, 4);
+            if (!cancelled) setAvailableAlternatives(alternativeRows
+              .filter((item) => (stockByProduct.get(item.id) || 0) > 0).slice(0, 4));
+          } catch (alternativesError) {
+            console.warn('Unable to load available alternatives.', alternativesError);
           }
-        } catch (alternativesError) {
-          console.warn('Unable to load available alternatives.', alternativesError);
-        }
+        };
 
-        const [inventoryResult, categoryResult] = await Promise.all([
+        const [inventoryResult, categoryResult, savedResult] = await Promise.all([
           supabase
             .from('marketplace_public_inventory')
             .select('available_quantity')
@@ -164,34 +161,31 @@ export default function ProductDetailsPage() {
                 .eq('id', productData.category_id)
                 .maybeSingle()
             : Promise.resolve({ data: null, error: null }),
+          authData.user
+            ? supabase
+                .from('marketplace_wishlist_items')
+                .select('id')
+                .eq('user_id', authData.user.id)
+                .eq('product_id', productData.id)
+                .maybeSingle()
+            : Promise.resolve({ data: null, error: null }),
         ]);
 
         if (inventoryResult.error) throw inventoryResult.error;
         if (categoryResult.error) throw categoryResult.error;
 
-        let saved = false;
-        const { data: authData } = await supabase.auth.getUser();
-        if (authData.user) {
-          const { data: savedItem, error: savedItemError } = await supabase
-            .from('marketplace_wishlist_items')
-            .select('id')
-            .eq('user_id', authData.user.id)
-            .eq('product_id', productData.id)
-            .maybeSingle();
-
-          if (savedItemError) throw savedItemError;
-          saved = Boolean(savedItem);
-        }
+        if (savedResult.error) throw savedResult.error;
 
         if (!cancelled) {
           setProduct(productData as Product);
-          setWishlistSaved(saved);
+          setWishlistSaved(Boolean(savedResult.data));
           setSelectedImageUrl(productData.image_url || productData.image_gallery?.[0] || '');
           setAvailableStock(
             Math.max(0, Number(inventoryResult.data?.available_quantity || 0))
           );
-          setAvailableAlternatives(alternatives);
           setCategoryName(categoryResult.data?.name || 'Marketplace product');
+          setAvailableAlternatives([]);
+          if (productData.category_id) void loadAlternatives(productData.category_id, productData.id);
         }
       } catch (loadError: unknown) {
         if (!cancelled) {
@@ -213,16 +207,11 @@ export default function ProductDetailsPage() {
     };
   }, [productId, supabase]);
 
-  const continueAfterLogin = useCallback((action: 'addToCart' | 'saveToWishlist') => {
+  const continueAfterLogin = useCallback((action: BuyerProductAction) => {
     if (!product) return;
 
-    const pendingAction: PendingProductAction = {
-      productId: product.product_id,
-      action,
-      createdAt: Date.now(),
-    };
     try {
-      sessionStorage.setItem('bodhimart.pending-product-action', JSON.stringify(pendingAction));
+      queueBuyerProductAction(product.product_id, action);
     } catch {
       setError('Sign in, then return to this product and try again.');
     }
@@ -435,27 +424,17 @@ export default function ProductDetailsPage() {
     returnUrl.searchParams.delete('resume');
     router.replace(`${returnUrl.pathname}${returnUrl.search}${returnUrl.hash}`, { scroll: false });
 
-    let pendingAction: PendingProductAction | null = null;
     try {
-      const storedAction = sessionStorage.getItem('bodhimart.pending-product-action');
-      if (storedAction) pendingAction = JSON.parse(storedAction) as PendingProductAction;
-      sessionStorage.removeItem('bodhimart.pending-product-action');
+      const pendingAction = takeBuyerProductAction(product.product_id);
+      if (pendingAction?.action === 'addToCart') {
+        void addToCart();
+      } else if (pendingAction?.action === 'saveToWishlist' && wishlistSaved) {
+        setWishlistMessage('This product is already saved to your list.');
+      } else if (pendingAction?.action === 'saveToWishlist') {
+        void toggleWishlist();
+      }
     } catch {
       return;
-    }
-
-    if (
-      !pendingAction ||
-      pendingAction.productId !== product.product_id ||
-      Date.now() - pendingAction.createdAt > 30 * 60 * 1000
-    ) return;
-
-    if (pendingAction.action === 'addToCart') {
-      void addToCart();
-    } else if (pendingAction.action === 'saveToWishlist' && wishlistSaved) {
-      setWishlistMessage('This product is already saved to your list.');
-    } else if (pendingAction.action === 'saveToWishlist') {
-      void toggleWishlist();
     }
   });
 
