@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { OrderPayment } from '../../order-payment';
 import { BuyerDeliveryLocation } from '../../DeliveryLocation';
 import OrderTracking from '../../OrderTracking';
+import { BuyerDeliveryCode, OrderAgain } from '../../OrderExtras';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { createClient } from '../../../../lib/supabase/client';
@@ -64,6 +65,7 @@ export default function BodhiMartOrderReceiptPage() {
   const [order, setOrder] = useState<Order | null>(null);
   const [listingIds, setListingIds] = useState<Record<string, string>>({});
   const [items, setItems] = useState<OrderItem[]>([]);
+  const [hasRestaurantDish, setHasRestaurantDish] = useState(false);
   const [packages, setPackages] = useState<SellerPackage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -109,9 +111,13 @@ export default function BodhiMartOrderReceiptPage() {
       if (packagesResult.error) throw packagesResult.error;
 
       const productKeys = Array.from(new Set((itemsResult.data || []).map((item) => item.product_id).filter(Boolean)));
-      const { data: listings } = productKeys.length
-        ? await supabase.from('marketplace_public_products').select('id, product_id').in('id', productKeys)
-        : { data: [] };
+      const [{ data: listings }, { data: foodRows }] = productKeys.length
+        ? await Promise.all([
+          supabase.from('marketplace_public_products').select('id, product_id').in('id', productKeys),
+          supabase.rpc('bodhimart_restaurant_menu').select('listing_id').in('listing_id', productKeys).limit(1),
+        ])
+        : [{ data: [] }, { data: [] }];
+      setHasRestaurantDish(Array.isArray(foodRows) && foodRows.length > 0);
       setListingIds(Object.fromEntries((listings || []).map((listing) => [listing.id, listing.product_id])));
       setOrder(orderRow as Order);
       setItems((itemsResult.data || []) as OrderItem[]);
@@ -166,6 +172,8 @@ export default function BodhiMartOrderReceiptPage() {
   }, [supabase, trackingOrderId, trackingStatus]);
 
   const address = order?.delivery_address_snapshot;
+  const onTheWay = Boolean(order && order.delivery_method !== 'PICKUP' &&
+    ['DISPATCHED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY'].includes(order.order_status));
 
   return (
     <main className="receipt-root min-h-screen bg-[#f6f8f5] px-4 py-8 text-[#183426] sm:px-6">
@@ -212,8 +220,10 @@ export default function BodhiMartOrderReceiptPage() {
             </div>
 
             <div className="space-y-7 p-6 sm:p-8">
-              <OrderTracking status={order.order_status} pickup={order.delivery_method === 'PICKUP'} createdAt={order.created_at} />
+              <OrderTracking status={order.order_status} packageStatuses={packages.map(({ status }) => status)}
+                pickup={order.delivery_method === 'PICKUP'} createdAt={order.created_at} />
               {order.order_status === 'DISPATCHED' && order.delivery_method !== 'PICKUP' && <BuyerDeliveryLocation key={order.id} orderId={order.id} />}
+              {onTheWay && <BuyerDeliveryCode key={order.id} orderId={order.id} />}
               {order.payment_status === 'PENDING' &&
                 !['CANCELLED', 'RETURN_REQUESTED', 'RETURNED', 'REFUNDED'].includes(order.order_status) && (
                   <OrderPayment orderId={order.id} pickup={order.payment_method === 'PAY_AT_PICKUP'} />
@@ -258,6 +268,9 @@ export default function BodhiMartOrderReceiptPage() {
                   {items.length === 0 && <p className="py-4 text-sm text-gray-500">No item details were returned for this order.</p>}
                 </div>
               </section>
+
+              {hasRestaurantDish && ['DELIVERED', 'CANCELLED', 'RETURNED', 'REFUNDED'].includes(order.order_status) &&
+                <OrderAgain key={order.id} orderId={order.id} />}
 
               {order.delivery_window_start && order.delivery_window_end && (
                 <section className="rounded-xl border bg-white p-4">

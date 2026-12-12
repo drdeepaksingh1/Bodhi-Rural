@@ -7,6 +7,34 @@ import { Copy } from '../language';
 type Delivery = { order_number: string; order_status: string; assigned_at: string };
 
 type Offer = { order_id: string; order_number: string; expires_at: string };
+type Dropoff = { order_number: string; recipient: string | null; address_line1: string | null;
+  address_line2: string | null; landmark: string | null; pincode: string | null };
+const enRoute = ['DISPATCHED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY'];
+
+async function confirmDelivery(form: FormData) {
+  'use server';
+
+  const order = form.get('order');
+  const code = form.get('code');
+  const target = '/bodhimart/delivery?tab=ongoing&handover=';
+  if (typeof order !== 'string' || !order || order.length > 80 || typeof code !== 'string' || !/^\d{6}$/.test(code)) {
+    redirect(target + 'invalid');
+  }
+  const client = await createClient();
+  const { data, error } = await client.rpc('bodhimart_courier_confirm_delivery', { p_number: order, p_code: code });
+  if (!error && data === 'delivered') redirect('/bodhimart/delivery?tab=completed&handover=delivered');
+  const outcomes = ['incorrect', 'locked', 'code_required', 'unavailable'];
+  redirect(target + (!error && outcomes.includes(data) ? data : 'unavailable'));
+}
+
+const outcomes = {
+  delivered: ['Delivery confirmed.', 'डिलीवरी की पुष्टि हो गई।'],
+  incorrect: ['This code did not match. Check it with the buyer.', 'कोड मेल नहीं खाता। खरीदार से जाँचें।'],
+  locked: ['Code entry is locked. Contact dispatch for help.', 'कोड लॉक है। सहायता के लिए डिस्पैच से संपर्क करें।'],
+  code_required: ['Ask the buyer to open their order and show the delivery code.', 'खरीदार से ऑर्डर खोलकर डिलीवरी कोड दिखाने को कहें।'],
+  invalid: ['Enter the six-digit code from the buyer.', 'खरीदार का छह अंकों वाला कोड डालें।'],
+  unavailable: ['This delivery cannot be confirmed here. Check its status or contact dispatch.', 'यहाँ डिलीवरी की पुष्टि नहीं हो सकी। स्थिति जाँचें या डिस्पैच से संपर्क करें।'],
+} satisfies Record<string, [string, string]>;
 
 async function acceptOffer(form: FormData) {
   'use server';
@@ -27,15 +55,22 @@ async function acceptOffer(form: FormData) {
   redirect('/bodhimart/delivery?offer=' + result + tab);
 }
 
-export default async function DeliveryPartnerPage({ searchParams }: { searchParams: Promise<{ offer?: string; tab?: string }> }) {
+export default async function DeliveryPartnerPage({ searchParams }: {
+  searchParams: Promise<{ offer?: string; tab?: string; handover?: string }>;
+}) {
   const client = await createClient();
   const { data: { user } } = await client.auth.getUser();
   if (!user) redirect('/login?account=delivery&redirect=%2Fbodhimart%2Fdelivery');
 
-  const { data, error } = await client.rpc('bodhimart_my_deliveries');
+  const { offer, tab, handover } = await searchParams;
+  const [{ data, error }, { data: dropoffRows, error: dropoffError }] = await Promise.all([
+    client.rpc('bodhimart_my_deliveries'),
+    tab === 'ongoing' ? client.rpc('bodhimart_my_delivery_dropoffs') : { data: [], error: null },
+  ]);
   const deliveries: Delivery[] = data ?? [];
+  const dropoffs = new Map<string, Dropoff>(((dropoffRows ?? []) as Dropoff[]).map((row) => [row.order_number, row]));
+  const handoverMessage = handover ? Object.entries(outcomes).find(([key]) => key === handover)?.[1] : null;
 
-  const { offer, tab } = await searchParams;
   const { data: offerData, error: offerError } = error
     ? { data: null, error: null }
     : await client.rpc('bodhimart_my_delivery_offers');
@@ -81,6 +116,7 @@ export default async function DeliveryPartnerPage({ searchParams }: { searchPara
       {offer === 'closed'  && <p role="status"><Copy en="This offer expired or is already assigned." hi="ऑफ़र समाप्त हो गया है या डिलीवरी किसी को सौंपी जा चुकी है।" /></p>}
       {offer === 'error' && <p role="alert"><Copy en="Could not accept the offer. Please try again." hi="ऑफ़र स्वीकार नहीं हुआ। फिर कोशिश करें।" /></p>}
       {offerError && <p role="status"><Copy en="Delivery offers are temporarily unavailable." hi="डिलीवरी ऑफ़र अभी उपलब्ध नहीं हैं।" /></p>}
+      {handoverMessage && <p role="status" className="rounded-xl bg-green-50 p-3"><Copy en={handoverMessage[0]} hi={handoverMessage[1]} /></p>}
       {!error && selectedTab === 'new' && (
         <section className="mt-6">
           <h2 className="text-xl font-semibold"><Copy en="New orders" hi="नए ऑर्डर" /></h2>
@@ -122,15 +158,35 @@ export default async function DeliveryPartnerPage({ searchParams }: { searchPara
             </p>
           ) : (
             <ul className="mt-4 grid gap-3">
-              {visibleOrders.map((order) => (
+              {visibleOrders.map((order) => {
+                const dropoff = dropoffs.get(order.order_number);
+                return (
                 <li key={order.order_number} className="rounded-xl border bg-white p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <strong>{order.order_number}</strong>
                     <span className="rounded-md bg-[#e8eedc] px-2 py-1 text-xs font-bold text-[#175735]">{order.order_status.replaceAll('_', ' ')}</span>
                   </div>
                   {order.order_status === 'DISPATCHED' && <DeliveryLocationSharing orderNumber={order.order_number} />}
+                  {enRoute.includes(order.order_status) && <>
+                    {dropoff && <address className="mt-3 text-sm not-italic text-slate-700">
+                      {dropoff.recipient && <strong>{dropoff.recipient}</strong>}
+                      <p>{[dropoff.address_line1, dropoff.address_line2, dropoff.landmark, dropoff.pincode].filter(Boolean).join(', ')}</p>
+                    </address>}
+                    {dropoffError && <p role="status" className="mt-2 text-sm"><Copy en="Delivery address could not be loaded." hi="डिलीवरी का पता लोड नहीं हुआ।" /></p>}
+                    <form action={confirmDelivery} className="mt-3 flex flex-wrap items-end gap-2">
+                      <input type="hidden" name="order" value={order.order_number} />
+                      <label className="text-sm font-semibold"><Copy en="Buyer’s delivery code" hi="खरीदार का डिलीवरी कोड" />
+                        <input type="text" name="code" required maxLength={6} inputMode="numeric" pattern="[0-9]{6}"
+                          className="!m-0 mt-1 block h-10 w-32 rounded-lg border border-green-200 px-2 text-sm" />
+                      </label>
+                      <button type="submit" className="min-h-10 rounded-lg bg-green-800 px-3 text-sm font-bold text-white">
+                        <Copy en="Confirm delivery" hi="डिलीवरी की पुष्टि करें" />
+                      </button>
+                    </form>
+                  </>}
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </section>
