@@ -73,6 +73,7 @@ export default async function MarketplacePage() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Link href="/dashboard" className="text-sm font-semibold text-[#175735] underline">Main Dashboard</Link>
+            <Link href="/bodhimart/account/mobile?from=admin" className="text-sm font-semibold text-[#175735] underline">Mobile sign-in</Link>
             <LogoutButton />
           </div>
         </div>

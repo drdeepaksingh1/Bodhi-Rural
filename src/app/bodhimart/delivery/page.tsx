@@ -91,6 +91,7 @@ export default async function DeliveryPartnerPage({ searchParams }: {
       <div className="mx-auto max-w-3xl">
       <Link href="/bodhimart" className="text-sm font-semibold text-[#175735] underline">BodhiMart</Link>
       <p className="mt-1 text-sm text-[#415649]"><Copy en="Delivery partner" hi="डिलीवरी पार्टनर" /></p>
+      {!error && <Link href="/bodhimart/account/mobile?from=delivery" className="mt-1 inline-flex min-h-10 items-center text-sm font-semibold text-[#175735] underline"><Copy en="Mobile sign-in" hi="मोबाइल लॉगिन" /></Link>}
       <h1 className="mt-4 text-2xl font-bold">
         <Copy en="Orders" hi="ऑर्डर" />
       </h1>

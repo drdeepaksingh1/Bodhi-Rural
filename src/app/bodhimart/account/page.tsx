@@ -135,9 +135,12 @@ export default function BodhiMartAccountPage() {
             <Headset size={18} aria-hidden="true" /><Copy en="Help" hi="सहायता" />
           </Link>
           {summary ? (
-            <button type="button" onClick={handleSignOut} disabled={signingOut} className="min-h-10 rounded-full border border-[#176138] bg-white px-3 text-sm font-semibold text-[#064619]">
-              {signingOut ? <Copy en="Signing out…" hi="लॉग आउट हो रहा है…" /> : <Copy en="Sign out" hi="लॉग आउट" />}
-            </button>
+            <>
+              <Link href="/bodhimart/account/mobile" className="inline-flex min-h-10 items-center rounded-full border border-[#176138] bg-white px-3 text-sm font-semibold text-[#064619]"><Copy en="Mobile sign-in" hi="मोबाइल लॉगिन" /></Link>
+              <button type="button" onClick={handleSignOut} disabled={signingOut} className="min-h-10 rounded-full border border-[#176138] bg-white px-3 text-sm font-semibold text-[#064619]">
+                {signingOut ? <Copy en="Signing out…" hi="लॉग आउट हो रहा है…" /> : <Copy en="Sign out" hi="लॉग आउट" />}
+              </button>
+            </>
           ) : (
             <Link href={login} className="inline-flex min-h-10 items-center rounded-full bg-[#064619] px-3 text-sm font-bold text-white"><Copy en="Sign in" hi="लॉगिन करें" /></Link>
           )}

@@ -27,7 +27,10 @@ export default async function SellerShopPage() {
           {details.map(([en, hi, value]) => <div key={en}><dt className="font-semibold text-[#53665a]"><Copy en={en} hi={hi} /></dt><dd className="mt-1 break-words">{value || '—'}</dd></div>)}
           <div><dt className="font-semibold text-[#53665a]"><Copy en="Account status" hi="खाते की स्थिति" /></dt><dd className="mt-1 font-semibold text-green-800"><Copy en="Active" hi="सक्रिय" /></dd></div>
         </dl>
-        <Link className="seller-contact mt-5" href="/bodhimart/seller/help"><Copy en="Request a profile change" hi="प्रोफ़ाइल में बदलाव का अनुरोध करें" /></Link>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Link className="seller-contact" href="/bodhimart/seller/help"><Copy en="Request a profile change" hi="प्रोफ़ाइल में बदलाव का अनुरोध करें" /></Link>
+          <Link className="seller-contact" href="/bodhimart/account/mobile?from=seller"><Copy en="Mobile sign-in" hi="मोबाइल लॉगिन" /></Link>
+        </div>
       </section>
     </main>
   );

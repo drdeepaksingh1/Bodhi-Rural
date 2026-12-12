@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { createClient } from '../../lib/supabase/client';
 
 import { Copy, useBodhiMartLanguage } from '../bodhimart/language';
+import MobileOtpForm from './MobileOtpForm';
 
 const loginCopy = {
   en: { farm: 'BodhiFarm', mall: 'BodhiMart', company: 'Bodhi Rural', welcome: 'Welcome to', email: 'Enter your registered email', password: 'Enter your password', missingEmail: 'Enter your registered email address.', invalid: 'Check your email and password and try again.', unavailable: 'Sign-in is unavailable. Please try again.', resetFailed: 'Unable to send the reset email. Please try again.', resetSent: 'If the address is registered, check your inbox for a password reset email.' },
@@ -22,9 +23,12 @@ function LoginForm() {
   const isSellerLogin = accountType === 'seller';
   const isBuyerLogin = accountType === 'buyer';
   const isDeliveryLogin = accountType === 'delivery';
+  const isAdminLogin = accountType === 'admin';
   const requestedRedirect = searchParams.get('redirect') || '';
   const isBodhiFarmLogin = requestedRedirect === '/bodhifarm' || requestedRedirect.startsWith('/bodhifarm/');
-  const isBodhiMartLogin = isSellerLogin || isBuyerLogin || isDeliveryLogin || requestedRedirect === '/bodhimart' || requestedRedirect.startsWith('/bodhimart/');
+  const isBodhiMartLogin = isSellerLogin || isBuyerLogin || isDeliveryLogin || isAdminLogin ||
+    requestedRedirect === '/bodhimart' || requestedRedirect.startsWith('/bodhimart/') ||
+    requestedRedirect === '/dashboard/marketplace' || requestedRedirect.startsWith('/dashboard/marketplace/');
   const loginBrand = isBodhiMartLogin ? copy.mall : isBodhiFarmLogin ? copy.farm : copy.company;
   const fallbackRedirect = isDeliveryLogin
     ? '/bodhimart/delivery'
@@ -32,11 +36,13 @@ function LoginForm() {
     ? '/bodhimart/seller/dashboard'
     : isBuyerLogin
       ? '/bodhimart/products'
-      : '/dashboard';
+      : isAdminLogin ? '/dashboard/marketplace' : '/dashboard';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [mobileBusy, setMobileBusy] = useState(false);
+  const [method, setMethod] = useState<'email' | 'mobile'>('email');
   const [message, setMessage] = useState<LoginStatus | ''>('');
   const [isForgotPassword, setIsForgotPassword] = useState(searchParams.get('forgot') === '1');
 
@@ -158,6 +164,12 @@ function LoginForm() {
     setMessage('');
   }
 
+  function switchMethod(value: 'email' | 'mobile') {
+    setMethod(value);
+    setPassword('');
+    setMessage('');
+  }
+
   const heading = isForgotPassword
     ? <Copy en="Reset password" hi="पासवर्ड बदलें" />
     : isDeliveryLogin
@@ -166,7 +178,7 @@ function LoginForm() {
         ? <Copy en="Seller login" hi="विक्रेता लॉग इन" />
         : isBuyerLogin
           ? <Copy en="Buyer login" hi="खरीदार लॉग इन" />
-          : <Copy en="Sign in" hi="लॉग इन करें" />;
+          : isAdminLogin ? <Copy en="Admin login" hi="एडमिन लॉग इन" /> : <Copy en="Sign in" hi="लॉग इन करें" />;
   const fieldStyle = { margin: '4px 0 0', padding: '9px 12px' };
   const inputClass = 'block w-full rounded-lg border border-[#cad9ce] bg-white text-gray-900 outline-none focus:border-[#27623b] focus:ring-2 focus:ring-[#27623b]/25 disabled:bg-gray-100';
   return (
@@ -174,6 +186,17 @@ function LoginForm() {
       <section className="mx-auto w-full max-w-[380px] rounded-xl border border-[#dae7dd] bg-white p-4 shadow-sm sm:p-5">
         <p className="mb-1 text-xs font-bold text-[#486253]">{loginBrand}</p>
         <h1 className="mb-3 text-xl font-bold text-[#173b2b]">{heading}</h1>
+        {!isForgotPassword && <div role="group" aria-label={language === 'hi' ? 'लॉग इन का तरीका' : 'Sign-in method'}
+          className="mb-4 flex gap-1 rounded-lg border border-[#dce8de] bg-[#f5f8f4] p-1">
+          <button type="button" aria-pressed={method === 'email'} disabled={loading || mobileBusy}
+            className="min-h-10 flex-1 rounded-md px-2 text-sm font-bold text-green-950 aria-pressed:bg-[#173b2b] aria-pressed:text-white"
+            onClick={() => switchMethod('email')}><Copy en="Email" hi="ईमेल" /></button>
+          <button type="button" aria-pressed={method === 'mobile'} disabled={loading || mobileBusy}
+            className="min-h-10 flex-1 rounded-md px-2 text-sm font-bold text-green-950 aria-pressed:bg-[#173b2b] aria-pressed:text-white"
+            onClick={() => switchMethod('mobile')}><Copy en="Mobile OTP" hi="मोबाइल ओटीपी" /></button>
+        </div>}
+        {method === 'mobile' && !isForgotPassword ? <MobileOtpForm mode="login" onEmail={() => switchMethod('email')}
+          onSignedIn={() => window.location.assign(getSafeRedirectPath())} onBusyChange={setMobileBusy} /> :
         <form onSubmit={isForgotPassword ? handleForgotPassword : handleLogin} className="space-y-3">
           <label htmlFor="email" className="block text-sm font-medium text-gray-700">
             <Copy en="Email address" hi="ईमेल पता" />
@@ -202,7 +225,7 @@ function LoginForm() {
                 ? <Copy en="Send reset link" hi="पासवर्ड बदलने का लिंक भेजें" />
                 : <Copy en="Sign in" hi="लॉग इन करें" />}
           </button>
-        </form>
+        </form>}
         {isForgotPassword ? (
           <button type="button" onClick={openLogin} disabled={loading} className="mt-2 min-h-8 text-xs font-semibold text-[#27623b] underline underline-offset-2">
             <Copy en="Back to login" hi="लॉग इन पर लौटें" />
