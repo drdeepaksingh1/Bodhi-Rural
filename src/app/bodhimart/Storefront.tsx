@@ -88,6 +88,7 @@ const services = [
 
 export default function Storefront({ active }: { active: BuyerDepartment | 'home' }) {
   const current = screen[active];
+  const bannerImage = current.banner === 'home' ? 'delivery-banner.webp' : current.banner + '-banner.jpg';
   const browse = active === 'food' ? '#restaurants' : current.primary ? categoryHref(current.primary) : catalogue + '?availability=in_stock';
   const returnTo = active === 'home' ? '/bodhimart' : buyerDepartmentHref(active);
   const shelves = [{ ...shelfTitles[active], categorySlugs: current.catalog, href: browse }];
@@ -136,8 +137,8 @@ export default function Storefront({ active }: { active: BuyerDepartment | 'home
 
         {(active === 'home' || active === 'grocery') && categoryNavigation}
 
-        <section className={styles.hero}>
-          <Image src={'/branding/buyer/' + current.banner + '-banner.jpg'} alt="" fill sizes="(max-width: 1140px) 100vw, 1120px" priority className={styles.heroImage} />
+        <section className={styles.hero} data-banner={current.banner}>
+          <Image src={'/branding/buyer/' + bannerImage} alt="" fill sizes="(max-width: 1140px) 100vw, 1120px" priority className={styles.heroImage} />
           <div className={styles.heroCopy}>
             <h2><Copy en={current.en} hi={current.hi} /><br />
               <em><Copy en={current.accent} hi={current.accentHi} /></em>

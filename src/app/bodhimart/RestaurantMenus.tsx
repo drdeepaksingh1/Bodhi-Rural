@@ -120,7 +120,7 @@ export default function RestaurantMenus({ dishes }: { dishes: RestaurantDish[] |
                 return <li key={dish.listing_id} className={styles.dish}>
                   <Link href={href} prefetch={false} tabIndex={-1} aria-hidden="true" className={styles.dishPhoto}>
                     <Utensils size={20} aria-hidden="true" />
-                    {dish.image_url?.startsWith('https://') && <ProductPhoto src={dish.image_url} alt="" fill sizes="(max-width: 520px) 64px, 84px" className="object-cover" onError={(event) => { event.currentTarget.hidden = true; }} />}
+                    {dish.image_url?.startsWith('https://') && <ProductPhoto src={dish.image_url} alt="" fill sizes="(max-width: 520px) 52px, 68px" className="object-cover" onError={(event) => { event.currentTarget.hidden = true; }} />}
                   </Link>
                   <div className={styles.dishContent}>
                     <Link className={styles.dishName} href={href} prefetch={false}>{dish.name}</Link>
