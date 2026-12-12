@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '../../../lib/supabase/client';
+import { queueBuyerProductAction } from '../product-action';
+import { Copy } from '../language';
 
 const marketplacePhotoLoader = ({ src }: { src: string }) => src;
 
@@ -190,6 +192,20 @@ export default function BodhiMartWishlistPage() {
                         <p className="mt-3 text-2xl font-bold text-green-900">₹{Number(item.product.selling_price).toLocaleString('en-IN')}</p>
                         {item.product.mrp > item.product.selling_price && <p className="mt-1 text-xs text-gray-500">MRP <span className="line-through">₹{Number(item.product.mrp).toLocaleString('en-IN')}</span></p>}
                         <Link href={`/bodhimart/products/${item.product.product_id}`} className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-green-800 px-4 py-3 text-sm font-bold text-white hover:bg-green-900">View product</Link>
+                        <button type="button" className="mt-3 min-h-10 w-full rounded-xl border border-green-700 px-4 py-2 text-sm font-semibold text-green-900"
+                          onClick={() => {
+                            const productId = item.product?.product_id;
+                            if (!productId) return;
+                            const href = '/bodhimart/products/' + encodeURIComponent(productId) + '?from=%2Fbodhimart%2Fwishlist';
+                            try {
+                              queueBuyerProductAction(productId, 'addToCart');
+                              router.push(href + '&resume=1');
+                            } catch {
+                              router.push(href);
+                            }
+                          }}>
+                          <Copy en="Add to cart" hi="कार्ट में जोड़ें" />
+                        </button>
                       </>
                     ) : (
                       <>
