@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { createClient } from '../../../../lib/supabase/client';
+import BulkStockUpdate from './BulkStockUpdate';
 
 type Product = {
   id: string;
@@ -49,6 +50,13 @@ export default function SellerInventoryPage() {
   const [search, setSearch] = useState('');
   const [stockFilter, setStockFilter] = useState('ALL');
 
+  useEffect(() => {
+    const stock = new URLSearchParams(window.location.search).get('stock');
+    // A dashboard shortcut selects the initial stock filter.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (stock && ['AVAILABLE', 'LOW', 'OUT'].includes(stock)) setStockFilter(stock);
+  }, []);
+
   const [selectedRow, setSelectedRow] =
     useState<InventoryRow | null>(null);
 
@@ -59,6 +67,7 @@ export default function SellerInventoryPage() {
   const [adjustmentReason, setAdjustmentReason] = useState('');
   const [remarks, setRemarks] = useState('');
   const [saving, setSaving] = useState(false);
+  const [bulkSaving, setBulkSaving] = useState(false);
 
   useEffect(() => {
     loadInventory();
@@ -271,6 +280,7 @@ export default function SellerInventoryPage() {
   }, [rows]);
 
   function openAdjustment(row: InventoryRow) {
+    if (bulkSaving) return;
     setSelectedRow(row);
     setAdjustMode('ADD');
     setAdjustQuantity('');
@@ -290,6 +300,7 @@ export default function SellerInventoryPage() {
   }
 
   async function saveInventory() {
+    if (bulkSaving) return;
     if (!selectedRow || saving) return;
 
     const quantity = Number(adjustQuantity);
@@ -484,6 +495,7 @@ export default function SellerInventoryPage() {
             </div>
 
             <div className="header-links">
+              <a href="/bodhimart/seller/reports/download?type=inventory" style={headerButton}>Download stock CSV</a>
               <Link
                 href="/bodhimart/seller/products"
                 style={headerButton}
@@ -523,6 +535,15 @@ export default function SellerInventoryPage() {
           <SummaryCard title="Low Stock" value={summary.lowStock} warning />
           <SummaryCard title="Out of Stock" value={summary.outOfStock} danger />
         </div>
+
+        {seller && rows.length > 0 && <BulkStockUpdate
+          disabled={saving || loading || Boolean(selectedRow)}
+          onSavingChange={setBulkSaving}
+          onComplete={loadInventory}
+          listings={rows.map(({ product, inventory }) => ({
+            id: product.id, code: product.product_id, name: product.name,
+            stock: Number(inventory.stock_quantity), reserved: Number(inventory.reserved_quantity),
+          }))} />}
 
         <div className="panel filters-panel">
           <div className="filter-grid">

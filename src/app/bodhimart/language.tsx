@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 import { usePathname } from 'next/navigation';
 import { usesBuyerLayout } from './buyer-layout-routes';
+import { usesSellerWorkspace } from './seller/workspace-routes';
 
 type Language = 'en' | 'hi';
 const LanguageContext = createContext<Language>('en');
@@ -60,7 +61,7 @@ export function SiteLanguage({ children }: { children: ReactNode }) {
   return (
     <LanguageContext.Provider value={language}>
       <ChangeLanguageContext.Provider value={changeLanguage}>
-        {!usesBuyerLayout(pathname) && <div className="mx-auto flex max-w-[1320px] justify-end px-4 py-2 print:hidden">
+        {!usesBuyerLayout(pathname) && !usesSellerWorkspace(pathname) && <div className="mx-auto flex max-w-[1320px] justify-end px-4 py-2 print:hidden">
           <label className="flex items-center gap-3 text-sm font-semibold">
             <Copy en="Language" hi="भाषा" />
             <select className="min-h-11 rounded-lg border border-gray-300 bg-white px-3"

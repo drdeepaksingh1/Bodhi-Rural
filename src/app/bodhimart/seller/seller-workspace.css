@@ -1,0 +1,49 @@
+.seller-workspace { min-height: 100vh; background: #f3f7f3; color: #173125; }
+body:has([data-seller-workspace]) [data-site-footer] { display: none; }
+.seller-bar {
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  min-height: 3.65rem;
+  padding: .5rem clamp(.65rem, 2vw, 1.5rem);
+  background: #103c29;
+  color: white;
+}
+.seller-workspace-grid { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 1510px; margin-inline: auto; }
+.seller-sidebar { display: flex; gap: .25rem; overflow-x: auto; min-width: 0; padding: .5rem; background: #e8f0e9; }
+.seller-sidebar a {
+  display: flex;
+  flex: 0 0 auto;
+  min-height: 2.65rem;
+  align-items: center;
+  gap: .55rem;
+  padding: .45rem .65rem;
+  border-radius: .55rem;
+  color: #244338;
+  font-size: .86rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.seller-sidebar a:hover { background: #dce9df; }
+.seller-sidebar a[aria-current='page'] { background: #d4ead9; color: #0e5033; font-weight: 800; }
+.seller-sidebar a:focus-visible, .seller-main a:focus-visible { outline: 2px solid #368b55; outline-offset: 2px; }
+.seller-content { min-width: 0; }
+.seller-main { display: grid; gap: 1.25rem; min-width: 0; padding: clamp(.75rem, 3vw, 2rem); }
+.seller-panel { min-width: 0; padding: clamp(.85rem, 2.5vw, 1.4rem); border: 1px solid #dce7de; border-radius: .9rem; background: white; }
+.seller-title { margin: 0; color: #123b28; font-size: clamp(1.55rem, 4vw, 2.4rem); font-weight: 820; line-height: 1.12; }
+.seller-subtitle { margin: .45rem 0 0; font-size: .92rem; color: #53665a; }
+.seller-contact { display: inline-flex; align-items: center; min-height: 2.7rem; border-radius: .55rem; padding: .45rem .75rem; background: #176142; color: white; font-size: .86rem; font-weight: 750; }
+.seller-contact:hover { background: #0e4930; }
+@media (min-width: 960px) {
+  .seller-workspace-grid { grid-template-columns: 13rem minmax(0, 1fr); }
+  .seller-sidebar { position: sticky; top: 3.65rem; flex-direction: column; align-self: start; height: calc(100dvh - 3.65rem); overflow-y: auto; padding: 1rem .75rem; border-right: 1px solid #dce7de; }
+}
+@media print {
+  .seller-bar, .seller-sidebar { display: none; }
+  .seller-workspace-grid { display: block; }
+}
