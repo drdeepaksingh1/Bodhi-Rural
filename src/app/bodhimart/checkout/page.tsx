@@ -3,6 +3,8 @@
 import { Copy, useBodhiMartLanguage } from '../language';
 import { LocateFixed, MapPin, Store, Truck, Zap } from 'lucide-react';
 import { OrderPayment } from '../order-payment';
+import DeliveryMap from '../DeliveryMap';
+import { buyerCartChanged } from '../cart-events';
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,6 +25,7 @@ type Address = {
 type Slot = { id: string; starts_at: string; ends_at: string; fee: number; quick_minutes?: number };
 type DeliveryMethod = "STANDARD" | "QUICK" | "PICKUP";
 type Order = { order_id: string; order_number: string; total_amount: number; delivery_method: DeliveryMethod };
+type CheckoutStep = 'delivery' | 'review' | 'payment';
 type QuickQuote = { addressId: string; slots: Slot[] };
 type PositionIssue = 'denied' | 'device' | 'unavailable' | 'timeout';
 type LocationIssue = PositionIssue | 'inaccurate' | 'check';
@@ -33,6 +36,25 @@ const deliveryMethods = [
   { id: "QUICK", en: "Quick delivery", hi: "त्वरित डिलीवरी", Icon: Zap },
   { id: "PICKUP", en: "Pickup", hi: "पिकअप", Icon: Store },
 ] as const;
+const checkoutSteps = [
+  { id: 'delivery', en: 'Delivery', hi: 'डिलीवरी' },
+  { id: 'review', en: 'Review order', hi: 'ऑर्डर जाँचें' },
+  { id: 'payment', en: 'Payment', hi: 'भुगतान' },
+] as const;
+
+function CheckoutProgress({ step }: { step: CheckoutStep }) {
+  const active = checkoutSteps.findIndex(({ id }) => id === step);
+  return (
+    <ol aria-label="Checkout progress" className="my-4 grid grid-cols-3 gap-2 rounded-xl border border-green-100 bg-white p-2 text-center text-xs font-semibold sm:text-sm">
+      {checkoutSteps.map(({ id, en, hi }, index) => (
+        <li key={id} aria-current={active === index ? 'step' : undefined}
+          className={'rounded-lg px-1 py-2 ' + (index === active ? 'bg-green-800 text-white' : index < active ? 'bg-green-50 text-green-900' : 'text-gray-500')}>
+          {index + 1}. <Copy en={en} hi={hi} />
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 function requestPosition(options: PositionOptions): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
@@ -100,7 +122,12 @@ export default function BodhiMartCheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [order, setOrder] = useState<Order | null>(null);
+  const [step, setStep] = useState<'delivery' | 'review'>('delivery');
+  const [onlineAvailable, setOnlineAvailable] = useState(false);
+  const [payOnline, setPayOnline] = useState(false);
   const requestId = useRef<string | null>(null);
+  const submittingRef = useRef(false);
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -174,6 +201,19 @@ export default function BodhiMartCheckoutPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch('/api/bodhimart/payment-options', { signal: controller.signal, cache: 'no-store' })
+      .then((response) => response.ok ? response.json() : null)
+      .then((options) => { if (!controller.signal.aborted) setOnlineAvailable(options?.online === true); })
+      .catch(() => { /* The seller payment option is still available. */ });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (step === 'review') reviewHeading.current?.focus();
+  }, [step]);
 
   const subtotal = useMemo(() => items.reduce(
     (sum, item) => sum + Math.round(Number(item.product?.selling_price || 0) * Number(item.quantity) * 100) / 100, 0
@@ -313,7 +353,17 @@ export default function BodhiMartCheckoutPage() {
 
   async function placeOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || invalidItems || !items.length || (quick && !chosenSlot?.quick_minutes)) return;
+    if (busy || submittingRef.current || invalidItems || !items.length || (quick && !chosenSlot?.quick_minutes)) return;
+    if (step === 'delivery') {
+      if (deliveryMethod !== 'PICKUP' && addressId === 'NEW' && [addressForm.recipient_name, addressForm.mobile, addressForm.address_line1].some((value) => !value.trim())) {
+        setError(language === 'hi' ? 'नाम, मोबाइल और पूरा पता दर्ज करें।' : 'Enter the recipient name, mobile number, and delivery address.');
+        return;
+      }
+      setError('');
+      setStep('review');
+      return;
+    }
+    submittingRef.current = true;
     setSubmitting(true);
     setError("");
     try {
@@ -376,10 +426,12 @@ export default function BodhiMartCheckoutPage() {
         delivery_method: deliveryMethod,
       });
       setItems([]);
+      window.dispatchEvent(new Event(buyerCartChanged));
     } catch (cause: unknown) {
       console.error(cause);
       setError(cause instanceof Error ? cause.message : "Unable to place this order.");
-    } finally { setSubmitting(false); }
+      if (quick) setStep('delivery');
+    } finally { submittingRef.current = false; setSubmitting(false); }
   }
 
   if (loading) return <main className="min-h-screen bg-gray-50 p-12 text-center text-gray-600"><Copy en="Preparing checkout…" hi="चेकआउट तैयार हो रहा है…" /></main>;
@@ -387,12 +439,13 @@ export default function BodhiMartCheckoutPage() {
   if (order) return (
     <main className="min-h-screen bg-gray-50 px-4 py-16">
       <section className="mx-auto max-w-2xl rounded-2xl bg-white p-8 text-center shadow-sm">
+        <CheckoutProgress step="payment" />
         <div className="text-5xl text-green-700">✓</div>
         <h1 className="mt-4 text-2xl font-bold"><Copy en="Order placed" hi="ऑर्डर हो गया" /></h1>
         <p className="mt-3 text-gray-600"><Copy en="Order number:" hi="ऑर्डर संख्या:" /> <strong>{order.order_number}</strong></p>
         <p className="mt-2">Total: {money(order.total_amount)}</p>
         <div className="mt-4 text-left">
-          <OrderPayment orderId={order.order_id} pickup={order.delivery_method === "PICKUP"} />
+          <OrderPayment orderId={order.order_id} pickup={order.delivery_method === "PICKUP"} preferOnline={payOnline} />
         </div>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Link className="inline-block rounded-lg border border-green-700 px-5 py-3 font-semibold text-green-800" href={`/bodhimart/orders/${order.order_id}`}><Copy en="View / print summary" hi="सारांश देखें या प्रिंट करें" /></Link>
@@ -416,12 +469,12 @@ export default function BodhiMartCheckoutPage() {
       <div className="mx-auto max-w-6xl">
         <Link href="/bodhimart/cart" className="text-sm font-semibold text-green-800 hover:underline">← Back to cart</Link>
         <h1 className="mt-4 text-3xl font-bold text-gray-900"><Copy en="Checkout" hi="चेकआउट" /></h1>
-        <p className="mt-2 text-gray-600"><Copy en="Confirm delivery details and current prices." hi="डिलीवरी की जानकारी और मौजूदा कीमतों की पुष्टि करें।" /></p>
+        <CheckoutProgress step={step} />
         {error && <div role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</div>}
         {invalidItems && <div role="alert" className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Some items no longer meet the seller’s quantity, stock, or price requirements. Review your cart before ordering.</div>}
 
         <form onSubmit={(event) => void placeOrder(event)} className="mt-5 gap-4 [display:grid] lg:grid-cols-[minmax(0,1.6fr)_minmax(16rem,1fr)]">
-          <section className="min-w-0 space-y-4">
+          <section hidden={step !== 'delivery'} className="min-w-0 space-y-4">
             <fieldset disabled={busy} className="m-0 min-w-0 rounded-2xl bg-white p-4 shadow-sm sm:p-5">
               <legend className="sr-only"><Copy en="Delivery method" hi="डिलीवरी का तरीका" /></legend>
               <h2 className="font-bold"><Copy en="Delivery method" hi="डिलीवरी का तरीका" /></h2>
@@ -500,10 +553,7 @@ export default function BodhiMartCheckoutPage() {
                   <div role="status" className="mt-2 flex flex-wrap items-center gap-x-2 text-xs text-green-800">
                     <MapPin size={14} aria-hidden="true" />
                     <span><Copy en="Current location detected" hi="वर्तमान स्थान मिल गया" /> · ±{Math.round(position.coords.accuracy)} m</span>
-                    <a className="inline-flex min-h-8 items-center font-semibold underline" target="_blank" rel="noopener noreferrer"
-                      href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(position.coords.latitude + ',' + position.coords.longitude)}>
-                      <Copy en="View map pin" hi="मैप पर देखें" />
-                    </a>
+                    <DeliveryMap latitude={position.coords.latitude} longitude={position.coords.longitude} />
                   </div>
                 )}
                 {addressId === 'NEW' ? (
@@ -568,7 +618,37 @@ export default function BodhiMartCheckoutPage() {
             </label>
           </section>
 
-          <aside className="h-fit rounded-2xl bg-white p-4 shadow-sm sm:p-5">
+          {step === 'review' && <section className="h-fit space-y-4 rounded-2xl bg-white p-4 shadow-sm sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 ref={reviewHeading} tabIndex={-1} className="text-lg font-bold"><Copy en="Review delivery" hi="डिलीवरी की जानकारी जाँचें" /></h2>
+              <button type="button" disabled={submitting} onClick={() => { setError(''); setStep('delivery'); }}
+                className="min-h-10 rounded-lg border border-green-700 px-3 text-sm font-semibold text-green-800">
+                <Copy en="Change delivery details" hi="डिलीवरी की जानकारी बदलें" />
+              </button>
+            </div>
+            <p className="font-semibold text-green-900">
+              {deliveryMethods.map(({ id, en, hi }) => id === deliveryMethod ? <Copy key={id} en={en} hi={hi} /> : null)}
+            </p>
+            {deliveryMethod !== 'PICKUP' && <div className="rounded-xl bg-green-50 p-3 text-sm">
+              <p className="font-semibold">{selectedAddress?.recipient_name ?? addressForm.recipient_name}</p>
+              <p>{selectedAddress ? [selectedAddress.address_line1, selectedAddress.address_line2, selectedAddress.landmark, selectedAddress.pincode].filter(Boolean).join(', ')
+                : [addressForm.address_line1, addressForm.address_line2, addressForm.landmark, addressForm.pincode].filter(Boolean).join(', ')}</p>
+              {chosenSlot && <p className="mt-1">{slotLabel(chosenSlot)}</p>}
+            </div>}
+            <fieldset disabled={submitting} className="m-0 space-y-2 border-0 p-0">
+              <legend className="mb-2 font-bold"><Copy en="How would you like to pay?" hi="आप कैसे भुगतान करना चाहेंगे?" /></legend>
+              <label className="flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm">
+                <input className="!m-0 !w-auto" type="radio" name="payment" checked={!payOnline} onChange={() => setPayOnline(false)} />
+                {deliveryMethod === 'PICKUP' ? <Copy en="Pay at pickup" hi="पिकअप पर भुगतान" /> : <Copy en="Pay on delivery" hi="डिलीवरी पर भुगतान" />}
+              </label>
+              {onlineAvailable && <label className="flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm">
+                <input className="!m-0 !w-auto" type="radio" name="payment" checked={payOnline} onChange={() => setPayOnline(true)} />
+                <Copy en="Pay online with Razorpay" hi="रेज़रपे से ऑनलाइन भुगतान करें" />
+              </label>}
+            </fieldset>
+          </section>}
+
+          <aside className="h-fit rounded-2xl bg-white p-4 shadow-sm sm:p-5 lg:sticky lg:top-20">
             <h2 className="text-lg font-bold"><Copy en="Order summary" hi="ऑर्डर का सारांश" /></h2>
             <div className="mt-4 space-y-3">
               {items.map((item) => <div key={item.id} className="flex justify-between gap-4 text-sm">
@@ -580,14 +660,13 @@ export default function BodhiMartCheckoutPage() {
               <div className="flex justify-between text-sm"><span><Copy en="Delivery" hi="डिलीवरी" /></span><span>{money(deliveryFee)}</span></div>
               <div className="flex justify-between border-t pt-3 text-lg font-bold"><span><Copy en="Total" hi="कुल" /></span><span className="text-green-800">{money(total)}</span></div>
             </div>
-            <p className="mt-4 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
-              {deliveryMethod === "PICKUP"
-                ? <Copy en="Pay at pickup." hi="ऑर्डर लेते समय भुगतान करें।" />
-                : <Copy en="Pay on delivery." hi="डिलीवरी पर भुगतान करें।" />}{' '}
-              <Copy en="Payment remains pending until BodhiMart confirms receipt." hi="BodhiMart की पुष्टि तक भुगतान लंबित रहेगा।" />
-            </p>
+            {step === 'review' && payOnline && <p className="mt-4 rounded-lg bg-green-50 p-3 text-xs text-green-900">
+              <Copy en="Place your order, then continue to Razorpay to pay." hi="ऑर्डर करने के बाद भुगतान के लिए रेज़रपे पर जाएँ।" />
+            </p>}
             <button type="submit" disabled={busy || invalidItems || !items.length || (quick && !chosenSlot)} className="mt-5 w-full rounded-xl bg-green-700 px-5 py-3 font-bold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-600">
-              {submitting ? <Copy en="Placing order…" hi="ऑर्डर भेजा जा रहा है…" /> : <Copy en="Place order" hi="ऑर्डर करें" />}
+              {submitting ? <Copy en="Placing order…" hi="ऑर्डर भेजा जा रहा है…" />
+                : step === 'delivery' ? <Copy en="Review order" hi="ऑर्डर जाँचें" />
+                : <Copy en="Place order" hi="ऑर्डर करें" />}
             </button>
           </aside>
         </form>

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '../../lib/supabase/client';
 import { Copy } from './language';
+import DeliveryMap from './DeliveryMap';
 
 type LocationFix = { latitude: number; longitude: number; updated_at: string };
 
@@ -79,6 +80,8 @@ export function DeliveryLocationSharing({ orderNumber }: { orderNumber: string }
 export function BuyerDeliveryLocation({ orderId }: { orderId: string }) {
   const supabase = useMemo(() => createClient(), []);
   const [location, setLocation] = useState<LocationFix | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -88,10 +91,17 @@ export function BuyerDeliveryLocation({ orderId }: { orderId: string }) {
       running = true;
       try {
         const { data, error } = await supabase.rpc('bodhimart_get_delivery_location', { p_order_id: orderId }).maybeSingle<LocationFix>();
-        if (active) setLocation(error ? null : data);
+        if (active) {
+          setFailed(Boolean(error));
+          setLocation(error ? null : data);
+        }
       } catch {
-        if (active) setLocation(null);
+        if (active) {
+          setFailed(true);
+          setLocation(null);
+        }
       } finally {
+        if (active) setChecking(false);
         running = false;
       }
     }
@@ -105,14 +115,19 @@ export function BuyerDeliveryLocation({ orderId }: { orderId: string }) {
     };
   }, [orderId, supabase]);
 
-  return <section className="rounded-xl border bg-white p-4">
-    <h2 className="font-bold"><Copy en="Delivery location" hi="डिलीवरी स्थान" /></h2>
+  return <section id="live-location" className="print-controls scroll-mt-20 rounded-xl border border-green-100 bg-green-50 p-4">
+    <h2 className="font-bold text-green-900"><Copy en="Live delivery location" hi="लाइव डिलीवरी स्थान" /></h2>
     {location ? <>
       <p className="mt-1 text-sm"><Copy en="Location updated at" hi="स्थान अपडेट का समय" /> {new Date(location.updated_at).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata' })} IST</p>
+      <DeliveryMap latitude={location.latitude} longitude={location.longitude} partner />
       <a className="mt-2 inline-flex min-h-11 items-center font-semibold text-green-800 underline" target="_blank" rel="noopener noreferrer"
         href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(location.latitude + ',' + location.longitude)}>
         <Copy en="Open partner location in Google Maps" hi="पार्टनर का स्थान Google Maps में खोलें" />
       </a>
-    </> : <p className="mt-1 text-sm"><Copy en="No recent GPS location is available for this delivery." hi="इस डिलीवरी के लिए हाल का जीपीएस स्थान उपलब्ध नहीं है।" /></p>}
+    </> : <p role="status" className="mt-1 text-sm">
+      {checking ? <Copy en="Checking for the delivery partner’s location…" hi="डिलीवरी पार्टनर का स्थान जाँच रहे हैं…" />
+        : failed ? <Copy en="Location is temporarily unavailable. We’ll check again shortly." hi="स्थान अभी उपलब्ध नहीं है। कुछ देर में फिर जाँचेंगे।" />
+        : <Copy en="Waiting for the delivery partner to share a recent GPS location." hi="डिलीवरी पार्टनर के नए जीपीएस स्थान की प्रतीक्षा है।" />}
+    </p>}
   </section>;
 }

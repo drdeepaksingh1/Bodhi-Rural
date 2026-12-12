@@ -6,11 +6,12 @@ import { Copy } from './language';
 type PaymentState = 'unavailable' | 'available' | 'creating' | 'open' | 'paid' | 'error';
 type Action = 'start' | 'refresh' | 'cancel';
 
-export function OrderPayment({ orderId, pickup }: { orderId: string; pickup: boolean }) {
+export function OrderPayment({ orderId, pickup, preferOnline = false }: { orderId: string; pickup: boolean; preferOnline?: boolean }) {
   const [state, setState] = useState<PaymentState | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const pending = useRef<AbortController | null>(null);
+  const payButton = useRef<HTMLButtonElement>(null);
   const endpoint = '/api/bodhimart/razorpay/' + orderId;
 
   const requestPayment = useCallback(async (action?: Action) => {
@@ -57,6 +58,9 @@ export function OrderPayment({ orderId, pickup }: { orderId: string; pickup: boo
   }, [requestPayment]);
 
   const linkOpen = state === 'open' || state === 'creating';
+  useEffect(() => {
+    if (preferOnline && state === 'available') payButton.current?.focus();
+  }, [preferOnline, state]);
 
   if (state === 'paid') {
     return <p role="status" className="rounded-xl bg-green-50 p-4 text-sm font-semibold text-green-900">
@@ -67,7 +71,8 @@ export function OrderPayment({ orderId, pickup }: { orderId: string; pickup: boo
   return (
     <section className="rounded-xl border border-green-100 bg-green-50 p-4 text-sm text-green-950">
       {state === null && !error && <p role="status"><Copy en="Checking payment options…" hi="भुगतान विकल्प देखे जा रहे हैं…" /></p>}
-      {!error && state !== null && !linkOpen && (
+      {!error && preferOnline && state === 'available' && <p><Copy en="Continue to Razorpay to complete your payment." hi="भुगतान पूरा करने के लिए रेज़रपे पर जाएँ।" /></p>}
+      {!error && state !== null && !linkOpen && !(preferOnline && state === 'available') && (
         <p>
           {pickup
             ? <Copy en="You can pay the seller at pickup." hi="आप सामान लेते समय विक्रेता को भुगतान कर सकते हैं।" />
@@ -83,6 +88,7 @@ export function OrderPayment({ orderId, pickup }: { orderId: string; pickup: boo
       {(state === 'available' || linkOpen || error) && (
         <div className="mt-3 flex flex-wrap gap-2">
           {(state === 'available' || linkOpen) && !error && <button
+            ref={payButton}
             className="rounded-lg bg-green-800 px-4 py-2.5 font-semibold text-white disabled:opacity-50"
             type="button" disabled={busy} onClick={() => void requestPayment('start')}
           >

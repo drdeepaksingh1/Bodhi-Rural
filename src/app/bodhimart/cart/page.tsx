@@ -3,7 +3,7 @@
 import { buyerCartChanged } from "../cart-events";
 
 import { Copy } from '../language';
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Package } from 'lucide-react';
@@ -64,7 +64,9 @@ export default function BodhiMartCartPage() {
   const [items, setItems] = useState<CartLine[]>([]);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState<string | null>(null);
+  const cartMutation = useRef(false);
   const [error, setError] = useState("");
+  const [savedMessage, setSavedMessage] = useState(false);
   const [userEmail, setUserEmail] = useState("");
 
   const loadCart = useCallback(async () => {
@@ -233,6 +235,7 @@ export default function BodhiMartCartPage() {
     item: CartLine,
     newQuantity: number
   ) {
+    if (cartMutation.current) return;
     if (newQuantity < 1) {
       await removeItem(item);
       return;
@@ -267,6 +270,7 @@ export default function BodhiMartCartPage() {
       return;
     }
 
+    cartMutation.current = true;
     setUpdating(item.id);
     setError("");
 
@@ -300,22 +304,36 @@ export default function BodhiMartCartPage() {
         err?.message || "Unable to update cart quantity."
       );
     } finally {
+      cartMutation.current = false;
       setUpdating(null);
     }
   }
 
-  async function removeItem(item: CartLine) {
+  async function removeItem(item: CartLine, saveForLater = false) {
+    if (cartMutation.current) return;
+    cartMutation.current = true;
     setUpdating(item.id);
     setError("");
+    setSavedMessage(false);
 
     try {
+      if (saveForLater) {
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+        if (authError || !user) throw new Error("Sign in again to save this product.");
+        const { error: saveError } = await supabase.from("marketplace_wishlist_items")
+          .insert({ user_id: user.id, product_id: item.product_id });
+        if (saveError && saveError.code !== "23505") throw new Error("Could not save the product. It is still in your cart.");
+      }
       const { error: deleteError } = await supabase
         .from("marketplace_cart_items")
         .delete()
-        .eq("id", item.id);
+        .eq("id", item.id)
+        .eq("cart_id", item.cart_id);
 
       if (deleteError) {
-        throw deleteError;
+        throw new Error(saveForLater
+          ? "The product is saved. Try again to remove it from your cart."
+          : "Unable to remove the product. Try again.");
       }
 
       setItems((current) =>
@@ -324,12 +342,14 @@ export default function BodhiMartCartPage() {
         )
       );
       window.dispatchEvent(new Event(buyerCartChanged));
+      setSavedMessage(saveForLater);
     } catch (err: any) {
       console.error(err);
       setError(
         err?.message || "Unable to remove item."
       );
     } finally {
+      cartMutation.current = false;
       setUpdating(null);
     }
   }
@@ -425,9 +445,12 @@ export default function BodhiMartCartPage() {
             BODHI MART
           </p>
 
-          <h1 className="mt-1 text-3xl font-bold text-gray-900">
-            <Copy en="Shopping Cart" hi="खरीदारी की टोकरी" />
-          </h1>
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+            <h1 className="text-3xl font-bold text-gray-900"><Copy en="Shopping Cart" hi="खरीदारी की टोकरी" /></h1>
+            <Link href="/bodhimart/wishlist" className="rounded-lg border border-green-700 px-3 py-2 text-sm font-semibold text-green-800">
+              <Copy en="Saved for later" hi="बाद के लिए सहेजे गए" />
+            </Link>
+          </div>
 
           {userEmail && (
             <p className="mt-2 text-sm text-gray-500">
@@ -438,10 +461,15 @@ export default function BodhiMartCartPage() {
 
         {/* Error */}
         {error && (
-          <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <div role="alert" className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
             {error}
           </div>
         )}
+
+        {savedMessage && <p role="status" className="mb-4 rounded-xl bg-green-50 p-3 text-sm font-semibold text-green-900">
+          <Copy en="Moved to Saved for later." hi="बाद के लिए सहेजा गया।" />{' '}
+          <Link className="underline" href="/bodhimart/wishlist"><Copy en="View saved items" hi="सहेजे गए सामान देखें" /></Link>
+        </p>}
 
         {/* Empty Cart */}
         {items.length === 0 ? (
@@ -566,7 +594,7 @@ export default function BodhiMartCartPage() {
                               }
                               className="px-4 py-2 text-lg font-semibold hover:bg-gray-100 disabled:opacity-50"
                             >
-                              −
+                              <span aria-hidden="true">−</span><span className="sr-only"><Copy en="Decrease quantity" hi="मात्रा घटाएँ" /></span>
                             </button>
 
                             <span className="min-w-[50px] border-x border-gray-300 px-4 py-2 text-center font-semibold">
@@ -594,10 +622,16 @@ export default function BodhiMartCartPage() {
                               }
                               className="px-4 py-2 text-lg font-semibold hover:bg-gray-100 disabled:opacity-50"
                             >
-                              +
+                              <span aria-hidden="true">+</span><span className="sr-only"><Copy en="Increase quantity" hi="मात्रा बढ़ाएँ" /></span>
                             </button>
                           </div>
 
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                            <button type="button" disabled={updating !== null}
+                              onClick={() => void removeItem(item, true)}
+                              className="min-h-10 text-sm font-semibold text-green-800 hover:underline disabled:opacity-50">
+                              <Copy en="Save for later" hi="बाद के लिए सहेजें" />
+                            </button>
                           <button
                             disabled={
                               updating === item.id
@@ -609,6 +643,7 @@ export default function BodhiMartCartPage() {
                           >
                             <Copy en="Remove" hi="हटाएँ" />
                           </button>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -625,7 +660,7 @@ export default function BodhiMartCartPage() {
             </div>
 
             {/* Summary */}
-            <aside className="h-fit rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <aside className="h-fit rounded-2xl border border-gray-200 bg-white p-6 shadow-sm lg:sticky lg:top-20">
               <h2 className="text-xl font-bold text-gray-900">
                 <Copy en="Order Summary" hi="ऑर्डर का सारांश" />
               </h2>
@@ -684,15 +719,15 @@ export default function BodhiMartCartPage() {
                 </div>
               </div>
 
-              <a
+              <Link
                 href="/bodhimart/checkout"
                 className="mt-7 block w-full rounded-xl bg-green-700 px-5 py-3 text-center font-bold text-white hover:bg-green-800"
               >
                 <Copy en="Proceed to Checkout" hi="चेकआउट पर जाएँ" />
-              </a>
+              </Link>
 
               <p className="mt-3 text-center text-xs text-gray-500">
-                Pay the seller when your order is delivered or picked up. Payment remains pending until BodhiMart confirms receipt.
+                <Copy en="Review your delivery address, order total and payment options at checkout." hi="चेकआउट पर डिलीवरी का पता, कुल राशि और भुगतान विकल्प देखें।" />
               </p>
             </aside>
           </div>

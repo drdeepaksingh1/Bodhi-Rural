@@ -49,6 +49,22 @@ function label(value: string) {
   return value.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+const orderFilters = [
+  { id: 'ALL', en: 'All orders', hi: 'सभी ऑर्डर' },
+  { id: 'ACTIVE', en: 'In progress', hi: 'प्रगति में' },
+  { id: 'DONE', en: 'Delivered or collected', hi: 'डिलीवर या पिकअप हुआ' },
+  { id: 'CANCELLED', en: 'Cancelled', hi: 'रद्द' },
+  { id: 'RETURNED', en: 'Returns and refunds', hi: 'वापसी और रिफंड' },
+] as const;
+
+function orderGroup(status: string) {
+  const normalized = status.toUpperCase();
+  if (['DELIVERED', 'PICKED_UP', 'COMPLETED'].includes(normalized)) return 'DONE';
+  if (['CANCELLED', 'REJECTED'].includes(normalized)) return 'CANCELLED';
+  if (['RETURN_REQUESTED', 'RETURNED', 'REFUNDED'].includes(normalized)) return 'RETURNED';
+  return 'ACTIVE';
+}
+
 function statusClass(value: string) {
   const normalized = value.toUpperCase();
   if (['DELIVERED', 'COMPLETED', 'PICKED_UP'].includes(normalized)) return 'bg-green-100 text-green-800';
@@ -140,6 +156,21 @@ export default function BodhiMartOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [daysFilter, setDaysFilter] = useState(0);
+  const [openedAt] = useState(() => Date.now());
+  const visibleOrders = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    const cutoff = openedAt - daysFilter * 86400000;
+    return orders.filter((order) => {
+      const matchesQuery = !query || order.order_number.toLocaleLowerCase().includes(query) ||
+        (itemsByOrder[order.id] ?? []).some((item) =>
+          [item.product_name_snapshot, item.sku_snapshot].some((value) => value?.toLocaleLowerCase().includes(query)));
+      return matchesQuery && (statusFilter === 'ALL' || orderGroup(order.order_status) === statusFilter) &&
+        (!daysFilter || Date.parse(order.created_at) >= cutoff);
+    });
+  }, [daysFilter, itemsByOrder, openedAt, orders, search, statusFilter]);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -278,8 +309,29 @@ export default function BodhiMartOrdersPage() {
           </div>
         ) : (
           <div className="space-y-5">
-            <p className="text-sm text-gray-600">{orders.length} order{orders.length === 1 ? '' : 's'}</p>
-            {orders.map((order) => {
+            <div className="grid gap-3 rounded-xl border border-green-100 bg-white p-3 sm:grid-cols-[2fr_1fr_1fr]">
+              <label className="text-sm font-semibold"><Copy en="Search orders" hi="ऑर्डर खोजें" />
+                <input type="search" value={search} onChange={(event) => setSearch(event.target.value)}
+                  className="!mb-0 !mt-1 block w-full rounded-lg border text-sm" />
+              </label>
+              <label className="text-sm font-semibold"><Copy en="Order status" hi="ऑर्डर की स्थिति" />
+                <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}
+                  className="!mb-0 !mt-1 block w-full rounded-lg border text-sm">
+                  {orderFilters.map(({ id, en, hi }) => <option key={id} value={id}><Copy en={en} hi={hi} /></option>)}
+                </select>
+              </label>
+              <label className="text-sm font-semibold"><Copy en="Order date" hi="ऑर्डर की तारीख" />
+                <select value={daysFilter} onChange={(event) => setDaysFilter(Number(event.target.value))}
+                  className="!mb-0 !mt-1 block w-full rounded-lg border text-sm">
+                  <option value={0}><Copy en="Any date" hi="कोई भी तारीख" /></option>
+                  <option value={30}><Copy en="Last 30 days" hi="पिछले 30 दिन" /></option>
+                  <option value={90}><Copy en="Last 90 days" hi="पिछले 90 दिन" /></option>
+                </select>
+              </label>
+            </div>
+            <p role="status" className="text-sm text-gray-600">{visibleOrders.length} <Copy en={visibleOrders.length === 1 ? 'order' : 'orders'} hi="ऑर्डर" /></p>
+            {!visibleOrders.length && <p className="rounded-xl bg-white p-4 text-sm text-gray-700"><Copy en="No orders match these filters." hi="इन फ़िल्टर से कोई ऑर्डर नहीं मिला।" /></p>}
+            {visibleOrders.map((order) => {
               const sellerPackages = packagesByOrder[order.id] || [];
               const canCancel =
                 order.order_status.toUpperCase() === 'PLACED' &&
@@ -305,7 +357,9 @@ export default function BodhiMartOrdersPage() {
                         : order.payment_status === 'PAID' ? 'Paid'
                         : order.payment_method === 'PAY_AT_PICKUP' ? 'Pay at pickup' : 'Pay on delivery'}
                     </span>
-                    <Link href={`/bodhimart/orders/${order.id}`} className="rounded-full border border-green-700 px-3 py-1.5 text-xs font-bold text-green-800 hover:bg-green-50"><Copy en="View / print summary" hi="सारांश देखें या प्रिंट करें" /></Link>
+                    {orderGroup(order.order_status) === 'ACTIVE' && <Link href={`/bodhimart/orders/${order.id}#tracking`}
+                      className="rounded-full bg-green-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-green-900"><Copy en="Track order" hi="ऑर्डर ट्रैक करें" /></Link>}
+                    <Link href={`/bodhimart/orders/${order.id}`} className="rounded-full border border-green-700 px-3 py-1.5 text-xs font-bold text-green-800 hover:bg-green-50"><Copy en="Order details" hi="ऑर्डर की जानकारी" /></Link>
                     {canCancel && (
                       <button
                         type="button"

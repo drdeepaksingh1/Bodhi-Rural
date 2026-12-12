@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { OrderPayment } from '../../order-payment';
 import { BuyerDeliveryLocation } from '../../DeliveryLocation';
+import OrderTracking from '../../OrderTracking';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { createClient } from '../../../../lib/supabase/client';
@@ -210,6 +211,8 @@ export default function BodhiMartOrderReceiptPage() {
             </div>
 
             <div className="space-y-7 p-6 sm:p-8">
+              <OrderTracking status={order.order_status} pickup={order.delivery_method === 'PICKUP'} createdAt={order.created_at} />
+              {order.order_status === 'DISPATCHED' && order.delivery_method !== 'PICKUP' && <BuyerDeliveryLocation key={order.id} orderId={order.id} />}
               {order.payment_status === 'PENDING' &&
                 !['CANCELLED', 'RETURN_REQUESTED', 'RETURNED', 'REFUNDED'].includes(order.order_status) && (
                   <OrderPayment orderId={order.id} pickup={order.payment_method === 'PAY_AT_PICKUP'} />
@@ -261,7 +264,6 @@ export default function BodhiMartOrderReceiptPage() {
                   <p>{new Date(order.delivery_window_start).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} – {new Date(order.delivery_window_end).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST</p>
                 </section>
               )}
-              {order.order_status === 'DISPATCHED' && <BuyerDeliveryLocation key={order.id} orderId={order.id} />}
 
               {packages.length > 0 && (
                 <section>
