@@ -5,6 +5,7 @@ import { Copy } from './language';
 import StorefrontShelves from './StorefrontShelves';
 import BuyerSearch from './BuyerSearch';
 import RestaurantDirectory from './RestaurantDirectory';
+import GroceryDirectory from './GroceryDirectory';
 import { buyerDepartmentHref, type BuyerDepartment } from './buyer-layout-routes';
 import styles from './buyer-storefront.module.css';
 
@@ -12,13 +13,13 @@ const catalogue = '/bodhimart/products';
 const categoryHref = (slug: string) => catalogue + '?category=' + slug;
 const departments = [
   { id: 'food', en: 'Food / Restaurants', hi: 'भोजन / रेस्तराँ', detail: '', detailHi: '', tile: 7 },
-  { id: 'grocery', en: 'Quick Grocery', hi: 'त्वरित किराना', detail: '15–120 min', detailHi: '15–120 मिनट', tile: 1 },
+  { id: 'grocery', en: 'Quick Grocery', hi: 'त्वरित किराना', detail: 'Check delivery', detailHi: 'डिलीवरी जाँचें', tile: 1 },
   { id: 'farm', en: 'Farm Inputs', hi: 'कृषि सामग्री', detail: 'Seeds, Crop Care & Livestock', detailHi: 'बीज, फसल देखभाल और पशुपालन', tile: 3 },
 ] as const;
 
 const homeCategories = [
   { en: 'Restaurants', hi: 'रेस्तराँ', slug: 'hotels-restaurants', href: buyerDepartmentHref('food'), tile: 0 },
-  { en: 'Groceries', hi: 'किराना', slug: 'groceries', tile: 1 },
+  { en: 'Groceries', hi: 'किराना', slug: 'groceries', href: buyerDepartmentHref('grocery'), tile: 1 },
   { en: 'Fresh Produce', hi: 'ताज़े उत्पाद', slug: 'fresh-produce', tile: 2 },
   { en: 'Seeds & Crop Care', hi: 'बीज और फसल देखभाल', slug: 'seeds', tile: 3 },
   { en: 'Livestock & Poultry', hi: 'पशुपालन और मुर्गीपालन', slug: 'poultry', tile: 4 },
@@ -35,14 +36,16 @@ const foodCategories = [
 ];
 
 const groceryCategories = [
+  { en: 'Fresh Produce', hi: 'ताज़े उत्पाद', slug: 'fresh-produce', tile: 2 },
   { en: 'Fresh Vegetables', hi: 'ताज़ी सब्ज़ियाँ', slug: 'fresh-vegetables', tile: 2 },
   { en: 'Fruit', hi: 'फल', slug: 'fresh-fruit', tile: 2 },
-  { en: 'Dairy & Eggs', hi: 'डेयरी और अंडे', slug: 'grocery-dairy', tile: 5 },
+  { en: 'Dairy & Eggs', hi: 'डेयरी और अंडे', slug: 'grocery-dairy', aliases: ['dairy'], tile: 5 },
   { en: 'Grocery & Staples', hi: 'किराना और ज़रूरी सामान', slug: 'groceries', tile: 1 },
   { en: 'Grains & Pulses', hi: 'अनाज और दालें', slug: 'grocery-grains', tile: 1 },
   { en: 'Spices', hi: 'मसाले', slug: 'grocery-spices', tile: 12 },
   { en: 'Beverages', hi: 'पेय', slug: 'grocery-beverages', tile: 9 },
   { en: 'Cooking Oils', hi: 'खाने के तेल', slug: 'grocery-oils', tile: 1 },
+  { en: 'Packaged Food', hi: 'पैक किया हुआ भोजन', slug: 'food-products', tile: 7 },
   { en: 'Household Essentials', hi: 'घरेलू सामान', slug: 'household-personal-care', tile: 6 },
   { en: 'Personal Care', hi: 'व्यक्तिगत देखभाल', slug: 'personal-care', tile: 6 },
 ];
@@ -89,7 +92,8 @@ const services = [
 export default function Storefront({ active }: { active: BuyerDepartment | 'home' }) {
   const current = screen[active];
   const bannerImage = current.banner === 'home' ? 'delivery-banner.webp' : current.banner + '-banner.jpg';
-  const browse = active === 'food' ? '#restaurants' : current.primary ? categoryHref(current.primary) : catalogue + '?availability=in_stock';
+  const browse = active === 'food' ? '#restaurants' : active === 'grocery' ? '#groceries'
+    : current.primary ? categoryHref(current.primary) : catalogue + '?availability=in_stock';
   const returnTo = active === 'home' ? '/bodhimart' : buyerDepartmentHref(active);
   const shelves = [{ ...shelfTitles[active], categorySlugs: current.catalog, href: browse }];
   if (active === 'home') {
@@ -133,9 +137,9 @@ export default function Storefront({ active }: { active: BuyerDepartment | 'home
           ))}
         </nav>
 
-        {active !== 'food' && <BuyerSearch key={active} title={current.search} hindiTitle={current.searchHi} category={current.primary} />}
+        {(active === 'home' || active === 'farm') && <BuyerSearch key={active} title={current.search} hindiTitle={current.searchHi} category={current.primary} />}
 
-        {(active === 'home' || active === 'grocery') && categoryNavigation}
+        {active === 'home' && categoryNavigation}
 
         <section className={styles.hero} data-banner={current.banner}>
           <Image src={'/branding/buyer/' + bannerImage} alt="" fill sizes="(max-width: 1140px) 100vw, 1120px" priority className={styles.heroImage} />
@@ -163,7 +167,8 @@ export default function Storefront({ active }: { active: BuyerDepartment | 'home
           ))}
         </ul>}
 
-        {active === 'food' ? <RestaurantDirectory /> : <StorefrontShelves shelves={shelves} returnTo={returnTo} />}
+        {active === 'food' ? <RestaurantDirectory /> : active === 'grocery' ? <GroceryDirectory groups={groceryCategories} />
+          : <StorefrontShelves shelves={shelves} returnTo={returnTo} />}
 
         <nav aria-label="BodhiMart services" className={styles.servicesLinks}>
           <Link href="/bodhimart/business-enquiry"><Copy en="Bulk sourcing enquiries" hi="थोक खरीद पूछताछ" /></Link>
