@@ -1,3 +1,5 @@
+import { readAuthProviders } from './auth-providers';
+
 export type PhoneAuthState = 'enabled' | 'disabled' | 'unavailable';
 
 export function normalizeMobileNumber(input: string): string | null {
@@ -7,18 +9,7 @@ export function normalizeMobileNumber(input: string): string | null {
 }
 
 export async function readPhoneAuthState(signal: AbortSignal): Promise<PhoneAuthState> {
-  const project = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!project || !key) return 'unavailable';
-  try {
-    const response = await fetch(new URL('/auth/v1/settings', project), {
-      headers: { apikey: key }, signal, cache: 'no-store',
-    });
-    if (!response.ok) return 'unavailable';
-    const data = await response.json();
-    if (data?.external?.phone === true) return 'enabled';
-    return data?.external?.phone === false ? 'disabled' : 'unavailable';
-  } catch {
-    return 'unavailable';
-  }
+  const providers = await readAuthProviders(signal);
+  if (providers?.phone === true) return 'enabled';
+  return providers?.phone === false ? 'disabled' : 'unavailable';
 }
