@@ -176,6 +176,10 @@ export default async function DeliveryPartnerPage({ searchParams }: {
                     <strong>{order.order_number}</strong>
                     <span className="rounded-md bg-[#e8eedc] px-2 py-1 text-xs font-bold text-[#175735]">{order.order_status.replaceAll('_', ' ')}</span>
                   </div>
+                  {selectedTab === 'ongoing' && <Link href={'/bodhimart/delivery/messages?order=' + encodeURIComponent(order.order_number)}
+                    className="mt-2 inline-flex min-h-10 items-center text-sm font-semibold text-green-800 underline">
+                    <Copy en="Order chat and pickup" hi="ऑर्डर चैट और पिकअप" />
+                  </Link>}
                   {order.order_status === 'DISPATCHED' && <DeliveryLocationSharing orderNumber={order.order_number} />}
                   {enRoute.includes(order.order_status) && <>
                     {dropoff && <address className="mt-3 text-sm not-italic text-slate-700">
