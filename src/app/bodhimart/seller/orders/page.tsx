@@ -394,7 +394,7 @@ function SellerOrderQueue({ initialSearch, stage }: { initialSearch: string; sta
                         </div>
                         <div className="status-stack">
                           <span className="status-pill">{readable(order.status)}</span>
-                          <Link className="secondary" href={'/bodhimart/seller/chat?package=' + encodeURIComponent(order.id)}>Message buyer</Link>
+                          <Link className="secondary" href={'/bodhimart/seller/chat?package=' + encodeURIComponent(order.id)}>Order chat</Link>
                           {['PLACED', 'ACCEPTED', 'PROCESSING'].includes(order.status) && (
                             <button
                               className="accept-button"
