@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '../../../lib/supabase/server';
 import { DeliveryLocationSharing } from '../DeliveryLocation';
 import { Copy } from '../language';
+import { NotificationBell } from '../NotificationCenter';
 
 type Delivery = { order_number: string; order_status: string; assigned_at: string };
 
@@ -92,7 +93,10 @@ export default async function DeliveryPartnerPage({ searchParams }: {
   return (
     <main className="min-h-[70vh] bg-[#f9f4e8] px-4 py-6 text-[#172820] sm:px-6">
       <div className="mx-auto max-w-3xl">
-      <Link href="/bodhimart" className="text-sm font-semibold text-[#175735] underline">BodhiMart</Link>
+        <div className="flex items-center justify-between text-[#175735]">
+          <Link href="/bodhimart" className="text-sm font-semibold underline">BodhiMart</Link>
+          <NotificationBell href="/bodhimart/delivery/notifications" />
+        </div>
       <p className="mt-1 text-sm text-[#415649]"><Copy en="Delivery partner" hi="डिलीवरी पार्टनर" /></p>
       {!error && <Link href="/bodhimart/account/mobile?from=delivery" className="mt-1 inline-flex min-h-10 items-center text-sm font-semibold text-[#175735] underline"><Copy en="Mobile sign-in" hi="मोबाइल लॉगिन" /></Link>}
       <h1 className="mt-4 text-2xl font-bold">

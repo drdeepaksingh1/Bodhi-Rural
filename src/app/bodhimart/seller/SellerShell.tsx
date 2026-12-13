@@ -8,6 +8,7 @@ import { createClient } from '../../../lib/supabase/client';
 import { BuyerLanguageSwitch, Copy, useBodhiMartLanguage } from '../language';
 import { usesSellerWorkspace } from './workspace-routes';
 import './seller-workspace.css';
+import { NotificationBell, clearBodhiMartPush } from '../NotificationCenter';
 
 const prefix = '/bodhimart/seller/';
 const profile = prefix + 'shop';
@@ -62,6 +63,7 @@ export default function SellerShell({ children }: { children: ReactNode }) {
   async function signOut() {
     setSignOutState('pending');
     try {
+      await clearBodhiMartPush();
       const { error } = await createClient().auth.signOut({ scope: 'local' });
       if (error) throw error;
       window.location.replace('/login?account=seller');
@@ -91,7 +93,10 @@ export default function SellerShell({ children }: { children: ReactNode }) {
           </button>
         </div>
         <div className="order-1 sm:order-none">
-          <BuyerLanguageSwitch compact />
+          <div className="flex items-center gap-1">
+            <NotificationBell href="/bodhimart/seller/notifications" />
+            <BuyerLanguageSwitch compact />
+          </div>
         </div>
         {signOutState === 'failed' && <p role="alert" className="order-last m-0 basis-full text-sm text-red-100">
           <Copy en="Couldn’t sign out. Please try again." hi="लॉग आउट नहीं हो सका। कृपया फिर से कोशिश करें।" />
