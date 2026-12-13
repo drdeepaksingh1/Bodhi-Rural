@@ -8,6 +8,7 @@ import { createClient } from '../../lib/supabase/client';
 
 import { Copy, useBodhiMartLanguage } from '../bodhimart/language';
 import MobileOtpForm from './MobileOtpForm';
+import SocialSignIn from './SocialSignIn';
 
 const loginCopy = {
   en: { farm: 'BodhiFarm', mall: 'BodhiMart', company: 'Bodhi Rural', welcome: 'Welcome to', email: 'Enter your registered email', password: 'Enter your password', missingEmail: 'Enter your registered email address.', invalid: 'Check your email and password and try again.', unavailable: 'Sign-in is unavailable. Please try again.', resetFailed: 'Unable to send the reset email. Please try again.', resetSent: 'If the address is registered, check your inbox for a password reset email.' },
@@ -226,6 +227,17 @@ function LoginForm() {
                 : <Copy en="Sign in" hi="लॉग इन करें" />}
           </button>
         </form>}
+        {!isForgotPassword && isBodhiMartLogin && (
+          <>
+            {searchParams.get('error') === 'oauth_failed' && (
+              <p role="status" className="mt-3 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-900">
+                <Copy en="Social sign-in could not be completed. Try again or sign in with email." hi="सोशल लॉग इन पूरा नहीं हुआ। फिर कोशिश करें या ईमेल से लॉग इन करें।" />
+              </p>
+            )}
+            <SocialSignIn account={accountType} next={requestedRedirect || fallbackRedirect}
+              switchDelivery={isDeliveryLogin && searchParams.get('switch') === '1'} disabled={loading || mobileBusy} />
+          </>
+        )}
         {isForgotPassword ? (
           <button type="button" onClick={openLogin} disabled={loading} className="mt-2 min-h-8 text-xs font-semibold text-[#27623b] underline underline-offset-2">
             <Copy en="Back to login" hi="लॉग इन पर लौटें" />
