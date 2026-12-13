@@ -74,6 +74,9 @@ export default async function DeliveryPartnerPage({ searchParams }: {
   const { data: offerData, error: offerError } = error
     ? { data: null, error: null }
     : await client.rpc('bodhimart_my_delivery_offers');
+  const { data: applicationStatus } = error?.code === '42501'
+    ? await client.rpc('bodhimart_my_partner_application')
+    : { data: null };
   const offers: Offer[] = offerData ?? [];
 
   const selectedTab = tab === 'ongoing' || tab === 'completed' ? tab : 'new';
@@ -109,7 +112,13 @@ export default async function DeliveryPartnerPage({ searchParams }: {
       {error?.code === '42501' && (
         <div className="mt-2 flex flex-wrap gap-3 text-sm font-semibold underline underline-offset-2">
           <Link href="/login?account=delivery&switch=1&redirect=%2Fbodhimart%2Fdelivery"><Copy en="Sign in with a delivery partner account" hi="डिलीवरी पार्टनर खाते से लॉग इन करें" /></Link>
-          <Link href="/bodhimart/delivery/register"><Copy en="Apply to become a delivery partner" hi="डिलीवरी पार्टनर के लिए आवेदन करें" /></Link>
+          {applicationStatus === 'REJECTED'
+            ? <Link href="/bodhimart/delivery/register?reapply=1#application-form"><Copy en="Reapply as a delivery partner" hi="डिलीवरी पार्टनर के लिए फिर आवेदन करें" /></Link>
+            : <Link href="/bodhimart/delivery/register">
+                {applicationStatus === 'PENDING'
+                  ? <Copy en="Check application status" hi="आवेदन की स्थिति देखें" />
+                  : <Copy en="Apply to become a delivery partner" hi="डिलीवरी पार्टनर के लिए आवेदन करें" />}
+              </Link>}
         </div>
       )}
       {offer === 'accepted' && <p role="status"><Copy en="Delivery assigned to you." hi="डिलीवरी आपको सौंपी गई है।" /></p>}
