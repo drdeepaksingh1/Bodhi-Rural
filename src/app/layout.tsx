@@ -3,6 +3,7 @@ import './globals.css';
 import { SiteLanguage } from './bodhimart/language';
 import SiteHeader from '../components/SiteHeader';
 import { ShopNavigation } from './bodhimart/ShopNavigation';
+import { NotificationProvider } from './bodhimart/NotificationCenter';
 import Footer from '../components/Footer';
 
 const organizationSchema = {
@@ -81,11 +82,13 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
         />
         <SiteLanguage>
-          <SiteHeader />
-          <ShopNavigation>
-            {children}
-            <Footer />
-          </ShopNavigation>
+          <NotificationProvider>
+            <SiteHeader />
+            <ShopNavigation>
+              {children}
+              <Footer />
+            </ShopNavigation>
+          </NotificationProvider>
         </SiteLanguage>
       </body>
     </html>

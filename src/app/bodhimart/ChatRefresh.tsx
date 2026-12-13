@@ -9,7 +9,14 @@ export default function ChatRefresh() {
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') router.refresh();
     }, 12000);
-    return () => window.clearInterval(timer);
+    function refreshOnMessage(event: Event) {
+      if ((event as CustomEvent).detail?.notification_type === 'ORDER_MESSAGE') router.refresh();
+    }
+    window.addEventListener('bodhimart:notification', refreshOnMessage);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('bodhimart:notification', refreshOnMessage);
+    };
   }, [router]);
   return null;
 }

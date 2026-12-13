@@ -6,6 +6,7 @@ import { Copy } from '../language';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '../../../lib/supabase/client';
+import { clearBodhiMartPush } from '../NotificationCenter';
 
 type RecentOrder = { id: string; order_number: string; order_status: string; total_amount: number };
 type AccountSummary = {
@@ -99,6 +100,7 @@ export default function BodhiMartAccountPage() {
     setError('');
     setSigningOut(true);
     try {
+      await clearBodhiMartPush();
       const { error: signOutError } = await supabase.auth.signOut();
       if (signOutError) throw signOutError;
       router.replace('/bodhimart/login');

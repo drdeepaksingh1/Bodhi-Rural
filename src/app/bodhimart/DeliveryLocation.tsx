@@ -108,10 +108,16 @@ export function BuyerDeliveryLocation({ orderId }: { orderId: string }) {
     void refresh();
     const interval = window.setInterval(refresh, 15000);
     document.addEventListener('visibilitychange', refresh);
+    function refreshOnTracking(event: Event) {
+      const notice = (event as CustomEvent).detail;
+      if (notice?.notification_type === 'TRACKING_READY' && notice.order_id === orderId) void refresh();
+    }
+    window.addEventListener('bodhimart:notification', refreshOnTracking);
     return () => {
       active = false;
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('bodhimart:notification', refreshOnTracking);
     };
   }, [orderId, supabase]);
 

@@ -4,11 +4,12 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Bell, Building2, ChevronDown, CircleHelp, Grid2X2, Heart, House, List, LogIn, MapPin, Package, Search, ShoppingCart, Sprout, UserRound } from 'lucide-react';
+import { Building2, ChevronDown, CircleHelp, Grid2X2, Heart, House, List, LogIn, MapPin, Package, Search, ShoppingCart, Sprout, UserRound } from 'lucide-react';
 import { BuyerLanguageSwitch, Copy, useBodhiMartLanguage } from './language';
 import { isBuyerStorefront, usesBuyerLayout } from './buyer-layout-routes';
 import { createClient } from '../../lib/supabase/client';
 import { buyerCartChanged } from './cart-events';
+import { NotificationBell } from './NotificationCenter';
 
 const items = [
   { href: '/bodhimart', en: 'Home', hi: 'होम', Icon: House },
@@ -94,9 +95,7 @@ function BuyerHeader({ showSearch }: { showSearch: boolean }) {
             <div className="absolute inset-x-2 top-full mt-1 rounded-lg border border-green-100 bg-white p-1 shadow-lg"><SearchForm /></div>
           </details>
         )}
-        <Link href="/bodhimart/orders" className="flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-white/10 sm:size-9">
-          <Bell size={17} aria-hidden="true" /><span className="sr-only"><Copy en="Order updates" hi="ऑर्डर अपडेट" /></span>
-        </Link>
+          <NotificationBell />
         <Link href="/bodhimart/delivery-coverage" className="inline-flex min-h-8 shrink-0 items-center justify-center gap-1 rounded-full bg-white px-2 text-[#064619] no-underline">
           <MapPin size={15} aria-hidden="true" />
           <span className="leading-tight"><small className="block text-[.55rem] font-medium sm:text-[.6rem]"><Copy en="Deliver to" hi="डिलीवरी का पता" /></small>
