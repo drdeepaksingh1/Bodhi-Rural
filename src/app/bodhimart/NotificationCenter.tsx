@@ -6,6 +6,7 @@ import { Bell } from 'lucide-react';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createClient } from '../../lib/supabase/client';
 import { Copy, useBodhiMartLanguage } from './language';
+import { androidPushBridge, androidPushStatus, clearAndroidPush, registerAndroidPush } from './android-push';
 
 type Notice = {
   id: string;
@@ -39,6 +40,7 @@ function safePath(notice: Notice) {
 }
 
 export async function clearBodhiMartPush() {
+  await clearAndroidPush();
   if (!('serviceWorker' in navigator)) return;
   try {
     const registration = await navigator.serviceWorker.getRegistration(pushScope);
@@ -135,6 +137,23 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  useEffect(() => {
+    if (!userId || !androidPushBridge()) return;
+    let syncing = false;
+    async function sync() {
+      if (syncing || document.visibilityState === 'hidden') return;
+      syncing = true;
+      try {
+        await registerAndroidPush(userId);
+      } finally {
+        syncing = false;
+      }
+    }
+    void sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, [userId]);
+
   async function markRead(id?: string) {
     if (!supabase || !userId) return false;
     let update = supabase.from('marketplace_notifications').update({ is_read: true }).eq('user_id', userId).eq('is_read', false);
@@ -182,7 +201,57 @@ export function NotificationBell({ href = '/bodhimart/notifications' }: { href?:
   </Link>;
 }
 
+function AndroidDeviceNotifications({ userId }: { userId: string }) {
+  const [status, setStatus] = useState('checking');
+  useEffect(() => {
+    let active = true;
+    void androidPushStatus(userId).then((result) => { if (active) setStatus(result); });
+    return () => { active = false; };
+  }, [userId]);
+
+  async function toggle() {
+    setStatus('busy');
+    try {
+      if (status === 'enabled') {
+        await clearAndroidPush();
+        setStatus('ready');
+      } else {
+        setStatus(await registerAndroidPush(userId, true));
+      }
+    } catch {
+      setStatus('error');
+    }
+  }
+
+  if (status === 'checking') return null;
+  if (status === 'unavailable') return <p className="text-sm text-green-900">
+    <Copy en="Android alerts are unavailable in this app build." hi="इस ऐप संस्करण में Android अलर्ट उपलब्ध नहीं हैं।" />
+  </p>;
+  return <div>
+    <button type="button" onClick={() => void toggle()} disabled={status === 'busy'}
+      className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-green-800 px-3 text-sm font-semibold text-green-900 disabled:opacity-60">
+      <Bell size={16} aria-hidden="true" />
+      {status === 'enabled' ? <Copy en="Turn off Android alerts" hi="Android अलर्ट बंद करें" />
+        : status === 'busy' ? <Copy en="Updating…" hi="अपडेट हो रहा है…" />
+          : <Copy en="Enable Android alerts" hi="Android अलर्ट चालू करें" />}
+    </button>
+    {status === 'blocked' && <p role="status" className="mt-1 text-sm text-green-900">
+      <Copy en="Allow notifications for BodhiMart in Android settings, then try again." hi="Android सेटिंग में बोधिमार्ट की सूचनाएँ चालू करें, फिर कोशिश करें।" />
+    </p>}
+    {status === 'error' && <p role="status" className="mt-1 text-sm text-red-800">
+      <Copy en="Android alerts could not be enabled. Try again." hi="Android अलर्ट चालू नहीं हुए। फिर कोशिश करें।" />
+    </p>}
+  </div>;
+}
+
 function DeviceNotifications({ userId }: { userId: string }) {
+  const [android, setAndroid] = useState<boolean | null>(null);
+  useEffect(() => { setAndroid(Boolean(androidPushBridge())); }, []);
+  if (android === null) return null;
+  return android ? <AndroidDeviceNotifications userId={userId} /> : <BrowserDeviceNotifications userId={userId} />;
+}
+
+function BrowserDeviceNotifications({ userId }: { userId: string }) {
   const [status, setStatus] = useState<'checking' | 'ready' | 'enabled' | 'blocked' | 'unsupported' | 'busy' | 'error'>('checking');
 
   useEffect(() => {

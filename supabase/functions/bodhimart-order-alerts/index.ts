@@ -1,5 +1,7 @@
 // @ts-ignore Deno resolves npm imports when the Edge Function is deployed.
 import webPush from 'npm:web-push@3.6.7';
+// @ts-ignore Deno expects the source extension for relative imports.
+import { firebaseAccessToken, firebaseCredential, sendFirebaseDevice } from './firebase-android.ts';
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -10,7 +12,8 @@ type Alert = {
   id: number;
   notification_id: string | null;
   user_id: string;
-  channel: 'email' | 'web_push';
+  audience: 'buyer' | 'seller' | 'delivery';
+  channel: 'email' | 'web_push' | 'android_push';
   reference: string;
   title: string;
   target_path: string;
@@ -150,6 +153,31 @@ async function sendPush(alert: Alert, keys: Keys): Promise<Status> {
   return results.every((result) => result === 'skipped') ? 'skipped' : 'failed';
 }
 
+async function sendAndroid(alert: Alert, credential: NonNullable<ReturnType<typeof firebaseCredential>>): Promise<Status> {
+  const id = alert.notification_id;
+  if (!id) return 'skipped';
+  const devices = await json<{ token: string; binding: string }[]>('rpc/bodhimart_android_push_recipients', {
+    method: 'POST',
+    body: JSON.stringify({ p_user: alert.user_id, p_app: alert.audience }),
+  });
+  if (!devices.length) return 'skipped';
+  const results = await Promise.all(devices.map(async (device): Promise<Status> => {
+    try {
+      const status = await sendFirebaseDevice(credential, alert.audience, device.token, device.binding, id);
+      if (status !== 'unregistered') return status;
+      const filter = new URLSearchParams({ binding: 'eq.' + device.binding, token: 'eq.' + device.token });
+      const removal = await databaseRequest('bodhimart_android_push_devices?' + filter, { method: 'DELETE' });
+      await removal.body?.cancel();
+      return 'skipped';
+    } catch {
+      return 'pending';
+    }
+  }));
+  if (results.includes('pending') && alert.attempts < 4) return 'pending';
+  if (results.includes('accepted')) return 'accepted';
+  return results.every((result) => result === 'skipped') ? 'skipped' : 'failed';
+}
+
 async function handlesRequest(request: Request): Promise<Response> {
   if (request.method !== 'POST') return respond(405, { error: 'Method not allowed' });
   const received = request.headers.get('x-bodhi-worker-token') ?? '';
@@ -162,9 +190,15 @@ async function handlesRequest(request: Request): Promise<Response> {
 
   const keys = await pushKeys();
   const emailConfigured = Boolean(setting('RESEND_API_KEY'));
+  const firebase = firebaseCredential(setting('BODHIMART_FCM_WORKLOAD_B64'),
+    setting('SUPABASE_URL'), setting('SUPABASE_SERVICE_ROLE_KEY'));
   const options = await request.json().catch(() => ({}));
-  if (options.statusOnly === true) return respond(200, { push: true, emailConfigured });
+  if (options.statusOnly === true) {
+    const androidConfigured = firebase ? await firebaseAccessToken(firebase).then(() => true, () => false) : false;
+    return respond(200, { push: true, emailConfigured, androidConfigured });
+  }
   const channels = emailConfigured ? ['email', 'web_push'] : ['web_push'];
+  if (firebase) channels.push('android_push');
   const jobs = await json<Alert[]>('rpc/bodhimart_claim_notifications', {
     method: 'POST',
     body: JSON.stringify({ p_channels: channels }),
@@ -175,7 +209,11 @@ async function handlesRequest(request: Request): Promise<Response> {
     await Promise.all(jobs.slice(offset, offset + 10).map(async (alert) => {
       let status: Status;
       try {
-        status = alert.channel === 'email' ? await sendEmail(alert) : await sendPush(alert, keys);
+        switch (alert.channel) {
+          case 'email': status = await sendEmail(alert); break;
+          case 'web_push': status = await sendPush(alert, keys); break;
+          case 'android_push': status = firebase ? await sendAndroid(alert, firebase) : 'pending'; break;
+        }
       } catch {
         status = alert.attempts < 4 ? 'pending' : 'review';
       }
